@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const resetSuccess = getSearchValue(resolvedSearchParams, "reset") === "success";
 
   return (
-    <main className="grid min-h-screen bg-[#f6f3ea] text-[#171916] lg:grid-cols-[1.08fr_0.92fr]">
+    <main className="grid min-h-screen bg-[#f6f3ea] text-[#171916] lg:grid-cols-[6fr_4fr]">
       {/* Left Column: Light-Toned Oil Painting Editorial Showcase Plate */}
       <section className="relative hidden flex-col justify-between overflow-hidden border-r border-[#171916]/10 p-10 lg:flex xl:p-14">
         <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -33,7 +33,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             alt=""
             fill
             priority
-            sizes="55vw"
+            sizes="60vw"
             className="object-cover"
           />
           <div
@@ -45,62 +45,64 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           />
         </div>
 
-        <div className="relative z-10">
-          <BrandMark href="/" />
-        </div>
+        <div className="relative z-10 mx-auto flex h-full w-full max-w-xl flex-col justify-between xl:max-w-[36rem]">
+          <div>
+            <BrandMark href="/" />
+          </div>
 
-        <div className="relative z-10 my-auto max-w-lg space-y-6">
-          <p className="font-display text-xs tracking-[0.22em] text-[#566c58] uppercase">PIXGEN</p>
-          <h2 className="font-display text-4xl font-normal leading-[1.18] text-[#171916] xl:text-5xl">
-            想法不用写很长，
-            <br />
-            先出第一张看看。
-          </h2>
-          <p className="text-sm leading-7 text-[#484e45]">
-            新账号自带 5 张试用额度。选好比例和风格就能出图，会员还可以和 Agent 对话改图。
-          </p>
+          <div className="my-auto w-full space-y-6 py-10">
+            <p className="font-display text-xs tracking-[0.22em] text-[#566c58] uppercase">PIXGEN</p>
+            <h2 className="font-display text-4xl font-normal leading-[1.18] text-[#171916] xl:text-5xl">
+              想法不用写很长，
+              <br />
+              先出第一张看看。
+            </h2>
+            <p className="text-sm leading-7 text-[#484e45]">
+              新账号自带 5 张试用额度。选好比例和风格就能出图，会员还可以和 Agent 对话改图。
+            </p>
 
-          {/* Paired Framed Specimen Cards */}
-          <div className="grid grid-cols-2 gap-4 pt-2">
-            <div className="overflow-hidden rounded-2xl border border-white/80 bg-[#fbf9f3] p-2 shadow-[0_20px_50px_rgba(23,25,22,0.1)]">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
-                <Image
-                  src="/images/marquee-window.webp"
-                  alt="地中海窗边与海景样张"
-                  fill
-                  sizes="22vw"
-                  className="object-cover"
-                />
+            {/* Paired Framed Specimen Cards */}
+            <div className="grid grid-cols-2 gap-4 pt-2">
+              <div className="overflow-hidden rounded-2xl border border-white/80 bg-[#fbf9f3] p-2 shadow-[0_20px_50px_rgba(23,25,22,0.1)]">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
+                  <Image
+                    src="/images/marquee-window.webp"
+                    alt="地中海窗边与海景样张"
+                    fill
+                    sizes="22vw"
+                    className="object-cover"
+                  />
+                </div>
+                <p className="mt-2 px-1 text-[11px] text-[#484e45]">胶片日光 · 窗景</p>
               </div>
-              <p className="mt-2 px-1 text-[11px] text-[#484e45]">胶片日光 · 窗景</p>
-            </div>
-            <div className="mt-6 overflow-hidden rounded-2xl border border-white/80 bg-[#fbf9f3] p-2 shadow-[0_20px_50px_rgba(23,25,22,0.1)]">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
-                <Image
-                  src="/images/marquee-bookshop.webp"
-                  alt="街角书店插画样张"
-                  fill
-                  sizes="22vw"
-                  className="object-cover"
-                />
+              <div className="mt-6 overflow-hidden rounded-2xl border border-white/80 bg-[#fbf9f3] p-2 shadow-[0_20px_50px_rgba(23,25,22,0.1)]">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
+                  <Image
+                    src="/images/marquee-bookshop.webp"
+                    alt="街角书店插画样张"
+                    fill
+                    sizes="22vw"
+                    className="object-cover"
+                  />
+                </div>
+                <p className="mt-2 px-1 text-[11px] text-[#484e45]">水粉插画 · 街角书店</p>
               </div>
-              <p className="mt-2 px-1 text-[11px] text-[#484e45]">水粉插画 · 街角书店</p>
             </div>
           </div>
-        </div>
 
-        <ul className="relative z-10 flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#484e45]">
-          {["新用户 5 张试用", "支持最多 3 张参考图", "作品与提示词自动保存"].map((item) => (
-            <li key={item} className="inline-flex items-center gap-1.5">
-              <Check size={13} className="text-[#566c58]" aria-hidden />
-              {item}
-            </li>
-          ))}
-        </ul>
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#484e45]">
+            {["新用户 5 张试用", "支持最多 3 张参考图", "作品与提示词自动保存"].map((item) => (
+              <li key={item} className="inline-flex items-center gap-1.5">
+                <Check size={13} className="text-[#566c58]" aria-hidden />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
       {/* Right Column: Warm Parchment Login Card */}
-      <section className="flex flex-col justify-between px-5 py-8 sm:px-10 lg:px-12">
+      <section className="flex flex-col justify-between px-5 py-8 sm:px-10 lg:px-8 xl:px-12">
         <div className="flex items-center justify-between">
           <div className="lg:hidden">
             <BrandMark href="/" compact />
