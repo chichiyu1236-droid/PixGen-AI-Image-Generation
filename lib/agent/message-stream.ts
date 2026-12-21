@@ -10,11 +10,9 @@ export async function readAgentStream<T>(response: Response, onProgress: (event:
   try {
     while (true) {
       const { value, done } = await reader.read();
-      if (done) throw new Error("Agent stream ended before the result");
-
-      buffer += decoder.decode(value, { stream: true });
+      buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
       const frames = buffer.split(/\r?\n\r?\n/);
-      buffer = frames.pop() ?? "";
+      if (!done) buffer = frames.pop() ?? "";
 
       for (const frame of frames) {
         const lines = frame.split(/\r?\n/);
@@ -24,6 +22,7 @@ export async function readAgentStream<T>(response: Response, onProgress: (event:
         if (event === "result" || event === "error") return JSON.parse(data) as T;
         if (event === "progress") onProgress(JSON.parse(data) as AgentProgressEvent);
       }
+      if (done) throw new Error("Agent stream ended before the result");
     }
   } finally {
     void reader.cancel().catch(() => undefined);

@@ -50,9 +50,16 @@ const promptFields = {
   extra: { type: "string", description: "补充说明，可留空" },
 };
 
+function optionalPromptText(maxLength: number) {
+  return z.preprocess(
+    (value) => typeof value === "string" && value.trim() === "" ? undefined : value,
+    z.string().trim().min(2).max(maxLength).optional(),
+  );
+}
+
 const directPromptSchema = z.object({
-  prompt: z.string().trim().min(2).max(2000).optional(),
-  subject: z.string().trim().min(2).max(500).optional(),
+  prompt: optionalPromptText(2000),
+  subject: optionalPromptText(500),
   imageType: z.string().optional(),
   useCase: z.string().optional(),
   aspectRatio: z.string().optional(),

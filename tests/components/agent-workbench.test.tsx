@@ -52,9 +52,10 @@ function mockTurn(response: Response) {
 }
 
 function sendTurn() {
-  render(<AgentWorkbench credits={10} membershipActive />);
+  const view = render(<AgentWorkbench credits={10} membershipActive />);
   fireEvent.change(screen.getByRole("textbox"), { target: { value: sentText } });
   fireEvent.click(screen.getByRole("button", { name: "发送" }));
+  return view;
 }
 
 describe("AgentWorkbench streamed turns", () => {
@@ -64,7 +65,7 @@ describe("AgentWorkbench streamed turns", () => {
     const stream = new ReadableStream<Uint8Array>({ start(value) { controller = value; } });
     const encoder = new TextEncoder();
     const emitProgress = (data: object) => controller.enqueue(encoder.encode(`event: progress\ndata: ${JSON.stringify(data)}\n\n`));
-    const fetchMock = mockTurn(new Response(stream, { headers: { "Content-Type": "text/event-stream; charset=utf-8" } }));
+    const fetchMock = mockTurn(new Response(stream, { headers: { "Content-Type": "Text/Event-Stream; charset=utf-8" } }));
 
     sendTurn();
     await act(async () => {});
@@ -88,7 +89,7 @@ describe("AgentWorkbench streamed turns", () => {
 
     await act(async () => {
       emitProgress({ type: "tool_done", tool: "generate_image", label: "生成图片", ok: true, creditsDeducted: 1 });
-      controller.enqueue(encoder.encode(`event: result\ndata: ${JSON.stringify(reply("生成好了", 9, 1, [artwork]))}\n\n`));
+      controller.enqueue(encoder.encode(`event: result\ndata: ${JSON.stringify(reply("生成好了", 9, 1, [artwork]))}`));
       controller.close();
     });
     expect(router.refresh).toHaveBeenCalledOnce();
@@ -98,6 +99,32 @@ describe("AgentWorkbench streamed turns", () => {
     expect(screen.getByAltText("画布作品 图 1 · v1")).toBeDefined();
     expect(screen.getByText("✓ 编辑对象")).toBeDefined();
     expect(screen.getByText(/剩余积分：9/)).toBeDefined();
+  });
+
+  it("clears the progress interval on unmount during a turn", async () => {
+    vi.useFakeTimers();
+    const clearInterval = vi.spyOn(globalThis, "clearInterval");
+    let controller!: ReadableStreamDefaultController<Uint8Array>;
+    const stream = new ReadableStream<Uint8Array>({ start(value) { controller = value; } });
+    mockTurn(new Response(stream, { headers: { "Content-Type": "text/event-stream" } }));
+    const { unmount } = sendTurn();
+    await act(async () => {});
+    expect(screen.getByText("已等待 0 秒")).toBeDefined();
+
+    unmount();
+    expect(clearInterval).toHaveBeenCalledOnce();
+    await act(async () => controller.close());
+  });
+
+  it("uses refreshed server credits after receiving a local turn balance", async () => {
+    mockTurn(Response.json(reply("已完成", 9, 1)));
+    const { rerender } = sendTurn();
+    await screen.findByText(/剩余积分：9/);
+
+    rerender(<AgentWorkbench credits={8} membershipActive />);
+
+    expect(screen.getByText(/剩余积分：8/)).toBeDefined();
+    expect(screen.getByText("已完成")).toBeDefined();
   });
 
   it.each([
@@ -130,6 +157,61 @@ describe("AgentWorkbench streamed turns", () => {
     expect(screen.getByText(/\[click\]\(javascript:alert\(1\)\)/)).toBeDefined();
     expect(screen.getByText("图片已完成").tagName).toBe("STRONG");
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+});
+
+describe("AgentWorkbench historical reply formatting", () => {
+  it("renders image links and compact storage URLs without URL.canParse", async () => {
+    const canParse = Object.getOwnPropertyDescriptor(URL, "canParse");
+    Object.defineProperty(URL, "canParse", { configurable: true, value: undefined });
+
+    try {
+      const storage = "https://project.supabase.co/storage/v1/object/public/generated-images";
+      const ordinary = "https://example.com/long-path_(v2)?size=full";
+      const longWord = "a".repeat(200);
+      const content = [
+        `原图 ${storage}/a.png。`,
+        `另存（${storage}/b.png）`,
+        `链接 (${ordinary}),`,
+        "![描述](https://example.com/art.png)",
+        "![](https://example.com/other.png)",
+        "**[查看图片](https://example.com/image.png)**",
+        "[click](javascript:alert(1))",
+        "[data](data:image/png;base64,abc)",
+        "[script](vbscript:msgbox(1))",
+      ].join("\n");
+      const { userMessage, assistantMessage } = reply(content, 10);
+      vi.spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(Response.json({ sessions: [{ id: "historical" }] }))
+        .mockResolvedValueOnce(Response.json({
+          session: { id: "historical" }, messages: [{ ...userMessage, content: longWord }, assistantMessage],
+        }));
+      render(<AgentWorkbench credits={10} membershipActive />);
+
+      const originals = await screen.findAllByRole("link", { name: "查看原图" });
+      expect(originals.map((link) => link.getAttribute("href"))).toEqual([`${storage}/a.png`, `${storage}/b.png`]);
+      expect(originals[0].nextSibling?.textContent).toContain("。");
+      expect(originals[1].nextSibling?.textContent).toContain("）");
+      const link = screen.getByRole("link", { name: ordinary });
+      expect(link.getAttribute("href")).toBe(ordinary);
+      expect(link.classList.contains("break-all")).toBe(true);
+      expect(link.nextSibling?.textContent).toContain("),");
+      expect(screen.getByRole("link", { name: "描述" }).getAttribute("href")).toBe("https://example.com/art.png");
+      const images = screen.getAllByRole("link", { name: "查看图片" });
+      expect(images.map((item) => item.parentElement?.tagName)).toEqual(["DIV", "STRONG"]);
+      const bubble = originals[0].parentElement!;
+      for (const message of [bubble, screen.getByText(longWord)]) {
+        expect(message.classList.contains("[overflow-wrap:anywhere]")).toBe(true);
+      }
+      expect(bubble.textContent).not.toMatch(/supabase\.co|!|\*\*|https:\/\/example.com\/(?:art|other|image)\.png/);
+      expect(bubble.querySelectorAll("a")).toHaveLength(6);
+      expect(bubble.textContent).toContain("[click](javascript:alert(1))");
+      expect(bubble.textContent).toContain("[data](data:image/png;base64,abc)");
+      expect(bubble.textContent).toContain("[script](vbscript:msgbox(1))");
+    } finally {
+      if (canParse) Object.defineProperty(URL, "canParse", canParse);
+      else Reflect.deleteProperty(URL, "canParse");
+    }
   });
 });
 

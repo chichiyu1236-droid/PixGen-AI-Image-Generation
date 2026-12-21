@@ -58,6 +58,15 @@ beforeEach(() => {
 });
 
 describe("runAgentTurn", () => {
+  it("summarizes a prompt-only generation when the optional subject is blank", async () => {
+    vi.mocked(runAgentTool).mockResolvedValueOnce(toolResult());
+    const brain = scriptedBrain([{ kind: "tool_call", toolName: "generate_image", args: { prompt: "白底茶具", subject: "" } }]);
+
+    const turn = await runAgentTurn(turnInput(brain));
+
+    expect(turn.trace).toContainEqual(expect.objectContaining({ type: "tool", argsSummary: "prompt: 白底茶具" }));
+  });
+
   it("runs tool calls in order and returns the final text with a full trace", async () => {
     vi.mocked(runAgentTool)
       .mockResolvedValueOnce(toolResult({ data: { prompt: "p", costCredits: 0 } }))

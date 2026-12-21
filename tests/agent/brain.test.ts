@@ -166,10 +166,26 @@ describe("RealBrain OpenAI tool-call protocol", () => {
     openaiChatMocks.create.mockRejectedValueOnce(Object.assign(new Error("Unsupported thinking field"), { status }));
     openaiChatMocks.create.mockResolvedValueOnce({ choices: [{ message: { content: "好的" } }] });
 
-    await expect(createBrain().respond(request("你好"))).resolves.toEqual({ kind: "text", text: "好的" });
+    const brain = createBrain();
+    await expect(brain.respond(request("你好"))).resolves.toEqual({ kind: "text", text: "好的" });
     expect(openaiChatMocks.create).toHaveBeenCalledTimes(2);
     expect(openaiChatMocks.create.mock.calls[0][0]).toMatchObject({ thinking: { type: "disabled" } });
     expect(openaiChatMocks.create.mock.calls[1][0]).not.toHaveProperty("thinking");
+    openaiChatMocks.create.mockResolvedValueOnce({ choices: [{ message: { content: "已完成" } }] });
+    await expect(brain.respond(request("继续"))).resolves.toEqual({ kind: "text", text: "已完成" });
+    expect(openaiChatMocks.create).toHaveBeenCalledTimes(3);
+    expect(openaiChatMocks.create.mock.calls[2][0]).not.toHaveProperty("thinking");
+  });
+
+  it("uses fast settings for a provider-prefixed GLM ID without retrying a 503", async () => {
+    process.env.AGENT_LLM_MODEL = "zai-org/GLM-4.6";
+    const error = Object.assign(new Error("Provider unavailable"), { status: 503 });
+    openaiChatMocks.create.mockRejectedValueOnce(error);
+
+    const brain = createBrain();
+    await expect(brain.respond(request("你好"))).rejects.toBe(error);
+    expect(openaiChatMocks.create).toHaveBeenCalledTimes(1);
+    expect(openaiChatMocks.create.mock.calls[0][0]).toMatchObject({ thinking: { type: "disabled" } });
   });
 
   it.each([

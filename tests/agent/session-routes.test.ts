@@ -4,6 +4,7 @@ import { GET as getSession } from "@/app/api/agent/sessions/[id]/route";
 import { POST as postMessage } from "@/app/api/agent/sessions/[id]/messages/route";
 import { createBrain } from "@/lib/agent/brain";
 import { createMockBrain } from "@/lib/agent/brains/mock";
+import { readAgentStream } from "@/lib/agent/message-stream";
 import { listCanvasItems, runAgentTool } from "@/lib/agent/tools";
 import { ensureUserProfile } from "@/lib/auth/ensure-profile";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -304,6 +305,7 @@ describe("POST /api/agent/sessions/[id]/messages", () => {
     if (headers) {
       expect(response.headers.get("content-type")).toContain("text/event-stream");
       expect(response.headers.get("cache-control")).toBe("no-cache, no-transform");
+      expect(response.headers.get("x-accel-buffering")).toBe("no");
       const frames = (await response.text()).split("\n\n");
       const events = frames.filter((frame) => frame.startsWith("event: "));
       expect(events.map((frame) => frame.split("\n")[0])).toEqual([
@@ -330,11 +332,12 @@ describe("POST /api/agent/sessions/[id]/messages", () => {
     expect(runAgentTool).toHaveBeenCalledExactlyOnceWith("generate_image", expect.objectContaining({ subject: expect.any(String) }), expect.any(Object));
   });
 
-  it("sends a heartbeat while a tool is pending and clears it after the result", async () => {
+  it.each(["result", "cancel", "closed controller"])("clears the pending heartbeat on %s", async (scenario) => {
     vi.useFakeTimers();
     try {
       vi.mocked(createSupabaseServerClient).mockResolvedValue(serverClient({ session: { id: SESSION_ID } }) as never);
-      vi.mocked(createSupabaseAdminClient).mockReturnValue(adminClient() as never);
+      const onInsertMessage = vi.fn();
+      vi.mocked(createSupabaseAdminClient).mockReturnValue(adminClient({ onInsertMessage }) as never);
       vi.mocked(runAgentTool).mockImplementationOnce(async () => {
         await new Promise((resolve) => setTimeout(resolve, 15_000));
         return { ok: true, data: { costCredits: 1 } };
@@ -347,17 +350,48 @@ describe("POST /api/agent/sessions/[id]/messages", () => {
       expect(decoder.decode((await reader.read()).value)).toBe(": connected\n\n");
       expect(decoder.decode((await reader.read()).value)).toContain('"stage":"thinking"');
       expect(decoder.decode((await reader.read()).value)).toContain('"type":"tool_start"');
-      await vi.advanceTimersByTimeAsync(10_000);
-      expect(decoder.decode((await reader.read()).value)).toBe(": ping\n\n");
+      if (scenario === "closed controller") {
+        const enqueue = vi.spyOn(ReadableStreamDefaultController.prototype, "enqueue").mockImplementationOnce(() => {
+          throw new TypeError("Controller is closed");
+        });
+        try {
+          await vi.advanceTimersByTimeAsync(10_000);
+          expect(enqueue).toHaveBeenCalledOnce();
+          expect(vi.getTimerCount()).toBe(1);
+        } finally {
+          enqueue.mockRestore();
+        }
+      } else {
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(decoder.decode((await reader.read()).value)).toBe(": ping\n\n");
+      }
+      if (scenario === "cancel") {
+        await reader.cancel();
+        expect(vi.getTimerCount()).toBe(1);
+      }
       await vi.advanceTimersByTimeAsync(5_000);
-      expect(decoder.decode((await reader.read()).value)).toContain('"type":"tool_done"');
-      expect(decoder.decode((await reader.read()).value)).toContain('"stage":"thinking"');
-      expect(decoder.decode((await reader.read()).value)).toContain("event: result");
+      if (scenario === "result") {
+        expect(decoder.decode((await reader.read()).value)).toContain('"type":"tool_done"');
+        expect(decoder.decode((await reader.read()).value)).toContain('"stage":"thinking"');
+        expect(decoder.decode((await reader.read()).value)).toContain("event: result");
+      }
+      expect(onInsertMessage).toHaveBeenCalledWith(expect.objectContaining({ role: "assistant" }));
+      if (scenario === "closed controller") await reader.cancel();
       expect((await reader.read()).done).toBe(true);
       expect(vi.getTimerCount()).toBe(0);
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it.each(["result", "error"])("parses a trailing %s frame at EOF without a blank line", async (event) => {
+    const progress = { type: "status", stage: "thinking", message: "正在理解需求…" };
+    const payload = { message: "最后一条" };
+    const onProgress = vi.fn();
+    const response = new Response(`event: progress\r\ndata: ${JSON.stringify(progress)}\r\n\r\nevent: ${event}\ndata: ${JSON.stringify(payload)}`);
+
+    await expect(readAgentStream(response, onProgress)).resolves.toEqual(payload);
+    expect(onProgress).toHaveBeenCalledExactlyOnceWith(progress);
   });
 
   it("surfaces an insufficient-credits reply instead of charging", async () => {

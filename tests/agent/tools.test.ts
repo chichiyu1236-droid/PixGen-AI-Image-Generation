@@ -123,6 +123,8 @@ describe("generate_image", () => {
   it.each([
     [{ subject: "护肤品海报", useCase: "poster", composition: "主体居中", aspectRatio: "portrait" }, "主体居中", "1024x1536"],
     [{ prompt: "白底上的蓝色瓷杯", aspectRatio: "landscape" }, "白底上的蓝色瓷杯", "1536x1024"],
+    [{ subject: "白底茶具", prompt: "" }, "白底茶具", "1024x1024"],
+    [{ prompt: "白底上的蓝色瓷杯", subject: "" }, "白底上的蓝色瓷杯", "1024x1024"],
   ])("generates directly using supplied fields or prompt", async (args, expectedPrompt, size) => {
     const admin = fakeAdmin({});
     const ctx = context(admin);

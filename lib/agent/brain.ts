@@ -30,7 +30,7 @@ class RealBrain implements AgentBrain {
   constructor() {
     const env = getAgentEnv();
     this.model = env.AGENT_LLM_MODEL;
-    this.thinking = /^glm-(?:4\.[5-9]|5)/i.test(this.model) ? { type: env.AGENT_LLM_THINKING } : undefined;
+    this.thinking = /(?:^|\/)glm-(?:4\.[5-9]|5)/i.test(this.model) ? { type: env.AGENT_LLM_THINKING } : undefined;
     this.client = new OpenAI({
       apiKey: env.AGENT_LLM_API_KEY,
       baseURL: env.AGENT_LLM_BASE_URL,

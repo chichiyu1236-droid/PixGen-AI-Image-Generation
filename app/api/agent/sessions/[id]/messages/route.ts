@@ -263,17 +263,27 @@ function streamTurn(run: (onProgress: (event: AgentProgressEvent) => void) => Re
   const encoder = new TextEncoder();
   let canceled = false;
   let heartbeat: ReturnType<typeof setInterval>;
+  function stopStreaming() {
+    canceled = true;
+    clearInterval(heartbeat);
+  }
+
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       const write = (frame: string) => {
-        if (!canceled) controller.enqueue(encoder.encode(frame));
+        if (canceled) return;
+        try {
+          controller.enqueue(encoder.encode(frame));
+        } catch {
+          stopStreaming();
+        }
       };
       const emit = (event: "progress" | "result" | "error", data: unknown) => {
         write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
       };
 
-      write(": connected\n\n");
       heartbeat = setInterval(() => write(": ping\n\n"), 10_000);
+      write(": connected\n\n");
       void run((event) => emit("progress", event))
         .then(({ body, status }) => emit(status === 200 ? "result" : "error", body))
         .catch((error: unknown) => {
@@ -282,13 +292,18 @@ function streamTurn(run: (onProgress: (event: AgentProgressEvent) => void) => Re
         })
         .finally(() => {
           clearInterval(heartbeat);
-          if (!canceled) controller.close();
+          if (canceled) return;
+          try {
+            controller.close();
+          } catch {
+            // A disconnect can close the controller before this callback runs.
+            stopStreaming();
+          }
         });
     },
     cancel() {
       // Keep the turn's persistence and cleanup running after a client disconnect.
-      canceled = true;
-      clearInterval(heartbeat);
+      stopStreaming();
     },
   });
 
@@ -296,6 +311,7 @@ function streamTurn(run: (onProgress: (event: AgentProgressEvent) => void) => Re
     headers: {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
     },
   });
 }

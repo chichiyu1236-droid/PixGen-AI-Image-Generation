@@ -148,8 +148,12 @@ function summarizeArgs(args: unknown): string {
     return `instruction: ${record.instruction}`;
   }
 
-  if (typeof record.subject === "string") {
+  if (typeof record.subject === "string" && record.subject.trim()) {
     return `subject: ${record.subject}`;
+  }
+
+  if (typeof record.prompt === "string" && record.prompt.trim()) {
+    return `prompt: ${record.prompt.trim()}`;
   }
 
   return "";

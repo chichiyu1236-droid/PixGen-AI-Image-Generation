@@ -152,11 +152,15 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
   const [stage, setStage] = useState(INITIAL_STAGE);
   const [completedSteps, setCompletedSteps] = useState<CompletedStep[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [balance, setBalance] = useState<number | null>(null);
+  const [displayCredits, setBalance] = useState(credits);
   const [viewIndex, setViewIndex] = useState(0);
   const [membershipRequired, setMembershipRequired] = useState(!membershipActive);
   const [lightboxItem, setLightboxItem] = useState<CanvasItem | null>(null);
   const chatScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setBalance(credits);
+  }, [credits]);
 
   const scrollToEnd = useCallback(() => {
     requestAnimationFrame(() => {
@@ -298,7 +302,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
         headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
         body: JSON.stringify({ text: trimmed, selectedGenerationId }),
       });
-      const body = response.headers.get("content-type")?.split(";")[0].trim() === "text/event-stream"
+      const body = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() === "text/event-stream"
         ? await readAgentStream<AgentMessageResponse>(response, (event) => {
             if (event.type === "tool_done") {
               setCompletedSteps((steps) => [...steps, event]);
@@ -397,7 +401,6 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
   const selected = canvas.find((item) => item.generationId === selectedId) ?? null;
   const hasMessages = messages.length > 0;
   const current = canvas[Math.min(viewIndex, canvas.length - 1)] ?? canvas[canvas.length - 1];
-  const displayCredits = balance ?? credits;
 
   return (
     <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[400px_1fr] xl:grid-cols-[424px_1fr] lg:overflow-hidden">
@@ -735,7 +738,7 @@ function ChatBubble({ message, onSelect }: { message: ChatMessage; onSelect: (id
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[88%] rounded-[1.2rem_1.2rem_4px_1.2rem] bg-[#171916] px-3.5 py-2.5 text-sm leading-6 text-[#faf7ef]">
+        <div className="max-w-[88%] break-words [overflow-wrap:anywhere] rounded-[1.2rem_1.2rem_4px_1.2rem] bg-[#171916] px-3.5 py-2.5 text-sm leading-6 text-[#faf7ef]">
           {message.content}
         </div>
       </div>
@@ -746,7 +749,7 @@ function ChatBubble({ message, onSelect }: { message: ChatMessage; onSelect: (id
     <div className="space-y-2">
       <p className="font-display text-[11px] tracking-[0.2em] text-[#6d7368]">AGENT</p>
       {message.content ? (
-        <div className="max-w-[95%] whitespace-pre-wrap rounded-[4px_1.2rem_1.2rem_1.2rem] border border-[#171916]/8 bg-[#f4f0e5]/85 px-3.5 py-2.5 text-sm leading-6 text-[#171916]">
+        <div className="max-w-[95%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[4px_1.2rem_1.2rem_1.2rem] border border-[#171916]/8 bg-[#f4f0e5]/85 px-3.5 py-2.5 text-sm leading-6 text-[#171916]">
           <AgentMessageText text={message.content} />
         </div>
       ) : null}
