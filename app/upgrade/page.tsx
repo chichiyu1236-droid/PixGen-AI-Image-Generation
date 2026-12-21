@@ -5,6 +5,7 @@ import { PricingPlans } from "@/components/pricing-plans";
 import { PublicFooter } from "@/components/public-footer";
 import { EMPTY_BALANCE, getCreditBalance, type CreditBalance } from "@/lib/auth/balance";
 import { ensureUserProfile } from "@/lib/auth/ensure-profile";
+import { buildLoginPath } from "@/lib/auth/redirect";
 import { membershipPlans } from "@/lib/billing/plans";
 import { getSupportEmail } from "@/lib/billing/support";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -43,6 +44,9 @@ export default async function UpgradePage({ searchParams }: UpgradePageProps) {
           billingProvider={billingProvider}
           supportEmail={supportEmail}
           initialCycle={initialCycle}
+          membershipActive={balance?.membershipActive}
+          currentPlanId={balance?.planId}
+          paidUntil={balance?.paidUntil}
         />
       </main>
     );
@@ -62,7 +66,7 @@ export default async function UpgradePage({ searchParams }: UpgradePageProps) {
                 首页
               </Link>
               <Link
-                href="/login?next=/upgrade"
+                href={initialCycle === "yearly" ? buildLoginPath("/upgrade", "cycle=yearly") : "/login?next=/upgrade"}
                 className="rounded-full bg-[#171916] px-4 py-2 text-sm font-medium text-[#faf7ef] transition hover:bg-[#2a2e28]"
               >
                 登录 / 注册

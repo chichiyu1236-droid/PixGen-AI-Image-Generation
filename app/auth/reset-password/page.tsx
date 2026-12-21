@@ -12,6 +12,7 @@ type SessionState = "checking" | "invalid" | "ready";
 export default function ResetPasswordPage() {
   const router = useRouter();
   const [sessionState, setSessionState] = useState<SessionState>("checking");
+  const [fromSource, setFromSource] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -20,6 +21,9 @@ export default function ResetPasswordPage() {
 
   useEffect(() => {
     let active = true;
+    const fromParam =
+      typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("from") : null;
+    setFromSource(fromParam);
 
     async function verifyRecoverySession() {
       try {
@@ -93,16 +97,23 @@ export default function ResetPasswordPage() {
     }
   }
 
+  const backLink =
+    sessionState === "ready"
+      ? fromSource === "billing"
+        ? { href: "/billing", label: "返回账单" }
+        : { href: "/generate", label: "返回工作台" }
+      : { href: "/login", label: "返回登录" };
+
   return (
     <main className="flex min-h-screen flex-col justify-between bg-[#f6f3ea] px-5 py-8 text-[#171916] sm:px-10">
       <div className="mx-auto flex w-full max-w-4xl items-center justify-between">
         <BrandMark href="/" compact />
         <Link
-          href="/login"
+          href={backLink.href}
           className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
         >
           <ArrowLeft size={13} aria-hidden />
-          返回登录
+          {backLink.label}
         </Link>
       </div>
 

@@ -1088,9 +1088,9 @@ export function LandingPage({
               ) : (
                 <Link
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-[#171916] px-8 py-3.5 text-sm font-medium text-[#faf7ef] shadow-[0_14px_34px_rgba(23,25,22,0.18)] transition hover:bg-[#2a2e28]"
-                  href="/login"
+                  href="/login?next=/generate"
                 >
-                  免费开始生成
+                  登录领 5 张免费额度
                   <ArrowRight size={16} aria-hidden />
                 </Link>
               )}
@@ -1103,7 +1103,7 @@ export function LandingPage({
         <Link className="transition hover:text-[#171916]" href="/generate">创作工作台</Link>
         <Link className="transition hover:text-[#171916]" href="/history">作品图库</Link>
         <Link className="transition hover:text-[#171916]" href="/upgrade">会员方案</Link>
-        <Link className="transition hover:text-[#171916]" href="/login">登录</Link>
+        {!isAuthenticated ? <Link className="transition hover:text-[#171916]" href="/login">登录</Link> : null}
       </PublicFooter>
     </div>
   );

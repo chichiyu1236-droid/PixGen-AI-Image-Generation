@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminCreditForm } from "@/components/admin-credit-form";
 import { isAdminEmail } from "@/lib/admin/access";
+import { formatShanghaiDateTime } from "@/lib/format/date";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -39,14 +40,19 @@ export default async function AdminCreditsPage() {
 
   return (
     <main className="min-h-screen bg-paper px-6 py-6">
-      <header className="mx-auto mb-6 flex max-w-6xl items-center justify-between gap-3">
+      <header className="mx-auto mb-6 flex max-w-6xl flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold">积分管理</h1>
           <p className="mt-1 text-sm text-ink/60">给测试用户补发积分，查看最近的积分流水。</p>
         </div>
-        <Link className="rounded-md border border-ink/20 px-4 py-2 text-sm font-semibold" href="/generate">
-          返回生成页
-        </Link>
+        <div className="flex gap-2">
+          <Link className="rounded-md border border-ink/20 px-4 py-2 text-sm font-semibold" href="/admin/orders">
+            订单管理
+          </Link>
+          <Link className="rounded-md border border-ink/20 px-4 py-2 text-sm font-semibold" href="/generate">
+            返回生成页
+          </Link>
+        </div>
       </header>
 
       <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[360px_1fr]">
@@ -69,7 +75,7 @@ export default async function AdminCreditsPage() {
                     <td className="border-b border-ink/5 py-2">{profile.email}</td>
                     <td className="border-b border-ink/5 py-2">{profile.display_name ?? "-"}</td>
                     <td className="border-b border-ink/5 py-2 font-semibold">{profile.credits}</td>
-                    <td className="border-b border-ink/5 py-2 text-ink/60">{new Date(profile.updated_at).toLocaleString("zh-CN")}</td>
+                    <td className="border-b border-ink/5 py-2 text-ink/60">{formatShanghaiDateTime(profile.updated_at)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -82,7 +88,7 @@ export default async function AdminCreditsPage() {
               <div key={event.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-paper px-3 py-2 text-sm">
                 <span className="font-semibold">{event.amount > 0 ? `+${event.amount}` : event.amount} 积分</span>
                 <span className="text-ink/65">{event.reason}</span>
-                <span className="text-ink/45">{new Date(event.created_at).toLocaleString("zh-CN")}</span>
+                <span className="text-ink/45">{formatShanghaiDateTime(event.created_at)}</span>
               </div>
             ))}
           </div>

@@ -9,6 +9,9 @@ test("home page renders and login entry points to /login", async ({ page }) => {
   const hero = page.getByRole("region", { name: /从一句模糊/ });
   await expect(hero.getByRole("link", { name: "登录领 5 张免费额度" })).toHaveAttribute("href", "/login?next=/generate");
   await expect(hero.getByRole("link", { name: "查看完整定价" })).toHaveAttribute("href", "/upgrade");
+  const guestCtas = page.getByRole("link", { name: "登录领 5 张免费额度" });
+  await expect(guestCtas).toHaveCount(2);
+  await expect(guestCtas.nth(1)).toHaveAttribute("href", "/login?next=/generate");
 
   // Nav anchors: the agent entry is named 智能体. CSS locators — the nav
   // collapses (display:none) on mobile, which removes the links from the
@@ -19,6 +22,7 @@ test("home page renders and login entry points to /login", async ({ page }) => {
   // Footer legal compliance links
   await expect(page.locator('footer a[href="/terms"]')).toHaveText("服务条款");
   await expect(page.locator('footer a[href="/privacy"]')).toHaveText("隐私政策");
+  await expect(page.locator('footer a[href="/login"]')).toHaveText("登录");
   const footer = page.getByRole("contentinfo");
   const supportEmail = getSupportEmail();
   await expect(footer.getByText("© 2026 PixGen")).toBeVisible();

@@ -82,11 +82,12 @@ test.describe("Auth entry and legal compliance pages", () => {
     await expect(page.getByRole("heading", { name: "会员与积分方案" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "会触发自动续费吗？" })).toBeVisible();
     await expect(page.getByRole("link", { name: "免费登录体验" })).toHaveAttribute("href", "/login?next=/generate");
+    await expect(page.getByRole("link", { name: "登录后开通" }).first()).toHaveAttribute("href", "/login?next=/upgrade");
     await page.getByRole("button", { name: "年付省 17%" }).click();
     await expect(page.getByText("年卡共 12 期，按 30 天逐期发放")).toHaveCount(2);
 
     await page.getByRole("link", { name: "登录后开通" }).first().click();
-    await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/upgrade");
+    await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/upgrade?cycle=yearly");
     expect(checkoutRequests).toEqual([]);
   });
 
@@ -95,6 +96,7 @@ test.describe("Auth entry and legal compliance pages", () => {
     await expect(page.getByRole("button", { name: "年付省 17%" })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("heading", { name: "标准年卡" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Pro 年卡" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "登录 / 注册" })).toHaveAttribute("href", "/login?next=%2Fupgrade%3Fcycle%3Dyearly");
 
     const footer = page.getByRole("contentinfo");
     const supportEmail = getSupportEmail();

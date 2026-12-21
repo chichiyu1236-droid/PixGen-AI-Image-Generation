@@ -7,8 +7,10 @@ import { EMPTY_BALANCE, getCreditBalance } from "@/lib/auth/balance";
 import { ensureUserProfile } from "@/lib/auth/ensure-profile";
 import { buildLoginPath, serializeSearchParams } from "@/lib/auth/redirect";
 import { formatFenAsCny } from "@/lib/billing/money";
+import { getEffectiveOrderStatus } from "@/lib/billing/order-status";
 import { getMembershipPlan } from "@/lib/billing/plans";
 import { buildSupportMailto, getSupportContactText, getSupportEmail } from "@/lib/billing/support";
+import { formatShanghaiDate, formatShanghaiDateTime } from "@/lib/format/date";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database, Json } from "@/types/database";
@@ -48,32 +50,6 @@ const CREDIT_EVENT_LABEL: Record<string, string> = {
   membership_grant: "会员额度发放",
   membership_expire: "订阅额度清零",
 };
-
-function formatDate(iso: string | null | undefined): string {
-  return iso ? iso.slice(0, 10) : "-";
-}
-
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) {
-    return "-";
-  }
-
-  const parsed = new Date(iso);
-
-  if (Number.isNaN(parsed.getTime())) {
-    return iso;
-  }
-
-  return new Intl.DateTimeFormat("zh-CN", {
-    timeZone: "Asia/Shanghai",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(parsed);
-}
 
 function parsePendingTranches(raw: Json | null | undefined): number[] {
   if (!Array.isArray(raw)) {
@@ -201,7 +177,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
-              href="/auth/reset-password"
+              href="/auth/reset-password?from=billing"
               className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-4 py-2.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
             >
               <KeyRound size={14} aria-hidden />
@@ -230,11 +206,11 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
                   {activePlanName ?? "有效会员"}
                 </p>
                 <p className="mt-2 text-xs leading-5 text-[#484e45]">
-                  有效期至 <span className="font-medium tabular-nums text-[#171916]">{formatDate(balance.paidUntil)}</span>
+                  有效期至 <span className="font-medium tabular-nums text-[#171916]">{formatShanghaiDate(balance.paidUntil)}</span>
                 </p>
                 {pendingTranches.length > 0 ? (
                   <p className="mt-1 text-xs leading-5 text-[#384a3a]">
-                    年卡待发剩余 {pendingTranches.length} 期（下次发放：{formatDate(membership?.next_grant_at)}）
+                    年卡待发剩余 {pendingTranches.length} 期（下次发放：{formatShanghaiDate(membership?.next_grant_at)}）
                   </p>
                 ) : (
                   <p className="mt-1 text-xs leading-5 text-[#6d7368]">手动续费，不自动扣款</p>
@@ -244,7 +220,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
               <>
                 <p className="mt-3 font-display text-2xl font-normal text-[#8a6a3f]">会员已过期</p>
                 <p className="mt-2 text-xs leading-5 text-[#6d7368]">
-                  已于 <span className="tabular-nums">{formatDate(balance.paidUntil)}</span> 到期，续费即重新激活
+                  已于 <span className="tabular-nums">{formatShanghaiDate(balance.paidUntil)}</span> 到期，续费即重新激活
                 </p>
               </>
             ) : (
@@ -266,7 +242,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
             </p>
             <p className="mt-2 text-xs leading-5 text-[#6d7368]">
               {balance.subCredits > 0 && balance.subCreditsExpiresAt
-                ? `当期有效期至 ${formatDate(balance.subCreditsExpiresAt)}，到期清零不滚存`
+                ? `当期有效期至 ${formatShanghaiDate(balance.subCreditsExpiresAt)}，到期清零不滚存`
                 : "优先消耗订阅池积分，按周期发放"}
             </p>
           </div>
@@ -326,15 +302,13 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
                 <tbody className="divide-y divide-[#171916]/5 tabular-nums">
                   {orders.map((order) => {
                     const channel: string = order.channel;
-                    const isEffectivelyExpired =
-                      order.status === "pending" && new Date(order.expires_at).getTime() <= nowMs;
-                    const displayStatus: string = isEffectivelyExpired ? "expired" : order.status;
-                    const canContinuePay = order.status === "pending" && !isEffectivelyExpired;
+                    const displayStatus = getEffectiveOrderStatus(order, nowMs);
+                    const canContinuePay = displayStatus === "pending";
                     const product = describeOrderProduct(order);
 
                     return (
                       <tr key={order.id} className="align-top">
-                        <td className="py-3.5 pr-4 text-xs text-[#484e45]">{formatDateTime(order.created_at)}</td>
+                        <td className="py-3.5 pr-4 text-xs text-[#484e45]">{formatShanghaiDateTime(order.created_at)}</td>
                         <td className="py-3.5 pr-4">
                           <p className="font-medium text-[#171916]">{product.title}</p>
                           <p className="mt-0.5 text-xs text-[#6d7368]">{product.detail}</p>
@@ -418,7 +392,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
 
                     return (
                       <tr key={event.id} className="align-top">
-                        <td className="py-3 pr-4 text-xs text-[#484e45]">{formatDateTime(event.created_at)}</td>
+                        <td className="py-3 pr-4 text-xs text-[#484e45]">{formatShanghaiDateTime(event.created_at)}</td>
                         <td className="py-3 pr-4">
                           <span className="inline-flex rounded-full border border-[#171916]/10 bg-[#f4f0e5] px-2.5 py-0.5 text-xs text-[#484e45]">
                             {CREDIT_EVENT_LABEL[eventType] ?? eventType}

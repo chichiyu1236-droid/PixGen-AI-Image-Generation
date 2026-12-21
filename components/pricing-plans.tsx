@@ -1,19 +1,21 @@
 "use client";
 
-import { Check, CreditCard, Loader2, Mail, ShieldCheck, Sparkles, X } from "lucide-react";
+import { Check, CreditCard, Crown, Loader2, Mail, ShieldCheck, Sparkles, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BillingCycleToggle, type BillingCycle } from "@/components/billing-cycle-toggle";
+import { buildLoginPath } from "@/lib/auth/redirect";
 import { formatFenAsCny } from "@/lib/billing/money";
-import type { MembershipPlan } from "@/lib/billing/plans";
+import { getMembershipPlan, type MembershipPlan } from "@/lib/billing/plans";
 import {
   buildSupportMailto,
   getSupportEmail,
   isSafeHttpsUrl,
   redirectToExternalUrl,
 } from "@/lib/billing/support";
+import { formatShanghaiDate } from "@/lib/format/date";
 
 type CheckoutResult =
   | { orderId: string; reused?: boolean; redirectUrl?: string }
@@ -32,8 +34,8 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 const TIERS = [
-  { quota: 100, label: "标准", blurb: "适合日常出图与轻量使用", popular: false },
-  { quota: 300, label: "Pro", blurb: "适合高频出图与多轮改图", popular: true },
+  { key: "std" as const, quota: 100, label: "标准", blurb: "适合日常出图与轻量使用", popular: false },
+  { key: "pro" as const, quota: 300, label: "Pro", blurb: "适合高频出图与多轮改图", popular: true },
 ];
 
 const FAQ_ITEMS = [
@@ -75,12 +77,18 @@ export function PricingPlans({
   billingProvider = "mock",
   supportEmail,
   initialCycle = "monthly",
+  membershipActive = false,
+  currentPlanId = null,
+  paidUntil = null,
 }: {
   plans: MembershipPlan[];
   isAuthenticated?: boolean;
   billingProvider?: string;
   supportEmail?: string;
   initialCycle?: BillingCycle;
+  membershipActive?: boolean;
+  currentPlanId?: string | null;
+  paidUntil?: string | null;
 }) {
   const router = useRouter();
   const isStripe = (billingProvider ?? "mock").trim().toLowerCase() === "stripe";
@@ -91,6 +99,36 @@ export function PricingPlans({
   const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [isWeChat, setIsWeChat] = useState(false);
+
+  const isActiveMember = isAuthenticated && membershipActive;
+  const currentPlan = currentPlanId
+    ? plans.find((candidate) => candidate.id === currentPlanId) ?? getMembershipPlan(currentPlanId)
+    : undefined;
+  const currentTier: "std" | "pro" | null =
+    currentPlanId?.startsWith("pro-") || currentPlan?.quotaPerTranche === 300
+      ? "pro"
+      : currentPlanId?.startsWith("std-") || currentPlan?.quotaPerTranche === 100
+        ? "std"
+        : null;
+  const currentCycle: BillingCycle | null =
+    currentPlanId?.endsWith("-year") || currentPlan?.periodDays === 365
+      ? "yearly"
+      : currentPlanId?.endsWith("-month") || currentPlan?.periodDays === 30
+        ? "monthly"
+        : null;
+  const formattedPaidUntil = paidUntil ? formatShanghaiDate(paidUntil) : null;
+  const guestPaidLoginHref =
+    billing === "yearly" ? buildLoginPath("/upgrade", "cycle=yearly") : "/login?next=/upgrade";
+
+  function getBuyLabel(tierKey: "std" | "pro"): string {
+    if (!isActiveMember || !currentTier) {
+      return "立即开通";
+    }
+    if (tierKey === currentTier) {
+      return currentCycle === "monthly" && billing === "yearly" ? "续费年卡" : "续费当前方案";
+    }
+    return tierKey === "pro" ? "升级至 Pro" : "续费标准版";
+  }
 
   useEffect(() => {
     if (typeof navigator !== "undefined" && /MicroMessenger/i.test(navigator.userAgent)) {
@@ -180,6 +218,17 @@ export function PricingPlans({
         )}
       </div>
 
+      {isActiveMember ? (
+        <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-[#566c58]/25 bg-[#e7eee5]/70 px-5 py-3.5 text-sm leading-6 text-[#243426] tabular-nums">
+          <Crown size={16} className="shrink-0 text-[#384a3a]" aria-hidden />
+          <span>
+            当前会员：<strong className="font-semibold text-[#171916]">{currentPlan?.name ?? "有效会员"}</strong>
+            {formattedPaidUntil && formattedPaidUntil !== "-" ? ` · 有效期至 ${formattedPaidUntil}` : ""}
+            {" · 续费或升级将在原到期日基础上顺延"}
+          </span>
+        </div>
+      ) : null}
+
       {/* Three-Column Oil Gallery Pricing Cards */}
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Free Tier */}
@@ -234,6 +283,8 @@ export function PricingPlans({
             (candidate) => candidate.quotaPerTranche === tier.quota && candidate.periodDays === 30,
           );
           const savings = monthlyPlan && billing === "yearly" ? savingsPercent(monthlyPlan, plan) : 0;
+          const isCurrentTier = isActiveMember && currentTier === tier.key;
+          const buyLabel = getBuyLabel(tier.key);
           const buyClassName = [
             "mt-6 inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium transition disabled:opacity-60",
             tier.popular
@@ -261,7 +312,11 @@ export function PricingPlans({
               <div className="relative z-10 flex flex-1 flex-col">
                 <div className="flex min-h-6 items-center justify-between gap-2">
                   <p className="font-display text-xs tracking-[0.22em] text-[#6d7368]">{tier.label.toUpperCase()}</p>
-                  {tier.popular ? (
+                  {isCurrentTier ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#566c58]/35 bg-[#e7eee5] px-3 py-1 text-[11px] leading-4 font-semibold text-[#243426]">
+                      当前方案
+                    </span>
+                  ) : tier.popular ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#384a3a] px-3 py-1 text-[11px] leading-4 font-medium text-[#faf7ef]">
                       <Sparkles size={11} aria-hidden /> 推荐方案
                     </span>
@@ -291,10 +346,10 @@ export function PricingPlans({
                     className={buyClassName}
                   >
                     {loadingPlanId === plan.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-                    {loadingPlanId === plan.id ? "正在创建订单…" : "立即开通"}
+                    {loadingPlanId === plan.id ? "正在创建订单…" : buyLabel}
                   </button>
                 ) : (
-                  <Link href="/login?next=/upgrade" className={buyClassName}>
+                  <Link href={guestPaidLoginHref} className={buyClassName}>
                     登录后开通
                   </Link>
                 )}
@@ -346,7 +401,7 @@ export function PricingPlans({
         <p className="flex items-start gap-2">
           <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-[#566c58]" aria-hidden />
           <span>
-            {isAuthenticated ? "点击「立即开通」" : "开通会员"}即表示你已阅读并同意{" "}
+            {isAuthenticated ? (isActiveMember && currentTier ? "点击上方按钮" : "点击「立即开通」") : "开通会员"}即表示你已阅读并同意{" "}
             <Link href="/terms" className="font-medium text-[#384a3a] underline underline-offset-4 hover:text-[#171916]">
               服务条款与退款规则
             </Link>{" "}

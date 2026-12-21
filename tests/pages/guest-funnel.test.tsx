@@ -75,6 +75,12 @@ describe("landing page conversion links", () => {
       "/login?next=/upgrade", "/login?next=/upgrade",
     ]);
     expect(within(screen.getByRole("contentinfo")).getByRole("link", { name: "会员方案" }).getAttribute("href")).toBe("/upgrade");
+    expect(within(screen.getByRole("contentinfo")).getByRole("link", { name: "登录" }).getAttribute("href")).toBe("/login");
+    const ctaLinks = screen.getAllByRole("link", { name: "登录领 5 张免费额度" });
+    expect(ctaLinks).toHaveLength(2);
+    for (const cta of ctaLinks) {
+      expect(cta.getAttribute("href")).toBe("/login?next=/generate");
+    }
     expect(createSupabaseAdminClient).not.toHaveBeenCalled();
     expect(getCreditBalance).not.toHaveBeenCalled();
   });
@@ -162,6 +168,8 @@ describe("landing page conversion links", () => {
     expect(hero.getByRole("link", { name: "查看历史" }).getAttribute("href")).toBe("/history");
     expect(agent.getByRole("link", { name: label }).getAttribute("href")).toBe(href);
     expect(agent.queryByRole("link", { name: "登录领 5 张体验经典模式" })).toBeNull();
+    expect(within(screen.getByRole("contentinfo")).queryByRole("link", { name: "登录" })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "开始生成" }).every((el) => el.getAttribute("href") === "/generate")).toBe(true);
     expect(getCreditBalance).toHaveBeenCalledWith({ role: "service" }, "user-id");
   });
 });

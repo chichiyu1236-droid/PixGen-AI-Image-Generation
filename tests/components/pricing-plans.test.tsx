@@ -70,13 +70,16 @@ describe("PricingPlans", () => {
     expect(screen.queryByRole("link", { name: "查看历史账单与积分明细" })).toBeNull();
     expect(screen.queryByRole("button", { name: "立即开通" })).toBeNull();
     expect(screen.getAllByText("会员期 30 天")).toHaveLength(2);
+    for (const link of screen.getAllByRole("link", { name: "登录后开通" })) {
+      expect(link.getAttribute("href")).toBe("/login?next=/upgrade");
+    }
 
     fireEvent.click(screen.getByRole("button", { name: "年付省 17%" }));
     expect(screen.getAllByText("年卡共 12 期，按 30 天逐期发放")).toHaveLength(2);
     const paidLinks = screen.getAllByRole("link", { name: "登录后开通" });
     expect(paidLinks).toHaveLength(2);
     for (const link of paidLinks) {
-      expect(link.getAttribute("href")).toBe("/login?next=/upgrade");
+      expect(link.getAttribute("href")).toBe("/login?next=%2Fupgrade%3Fcycle%3Dyearly");
       link.addEventListener("click", (event) => event.preventDefault(), { once: true });
       fireEvent.click(link);
     }
@@ -228,5 +231,62 @@ describe("PricingPlans", () => {
     });
     expect(pushMock).not.toHaveBeenCalled();
     expect(redirectExternalMock).not.toHaveBeenCalled();
+  });
+
+  it("shows active Standard monthly plan banner, 当前方案 badge, and contextual renewal/upgrade CTAs", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ orderId: "order-upgrade-1", reused: false }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <PricingPlans
+        plans={membershipPlans.map((plan) => ({ ...plan }))}
+        isAuthenticated
+        billingProvider="mock"
+        membershipActive
+        currentPlanId="std-month"
+        paidUntil="2026-12-31T16:00:00.000Z"
+      />,
+    );
+
+    expect(screen.getByText(/当前会员：/)).toBeDefined();
+    expect(screen.getByText(/有效期至 2027-01-01/)).toBeDefined();
+    expect(screen.getByText("当前方案")).toBeDefined();
+    expect(screen.getByText("推荐方案")).toBeDefined();
+    expect(screen.getByRole("button", { name: "续费当前方案" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "升级至 Pro" })).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "年付省 17%" }));
+    expect(screen.getByRole("button", { name: "续费年卡" })).toBeDefined();
+    const upgradeBtn = screen.getByRole("button", { name: "升级至 Pro" });
+    fireEvent.click(upgradeBtn);
+
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith("/pay/order-upgrade-1");
+    });
+    expect(fetchMock).toHaveBeenCalledWith("/api/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ planId: "pro-year", channel: "wechat" }),
+    });
+  });
+
+  it("shows 当前方案 on Pro card and 续费标准版 on Standard card for active Pro members", () => {
+    render(
+      <PricingPlans
+        plans={membershipPlans.map((plan) => ({ ...plan }))}
+        isAuthenticated
+        membershipActive
+        currentPlanId="pro-year"
+        paidUntil="2027-12-20T00:00:00.000Z"
+      />,
+    );
+
+    expect(screen.getByText("当前方案")).toBeDefined();
+    expect(screen.queryByText("推荐方案")).toBeNull();
+    expect(screen.getByRole("button", { name: "续费标准版" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "续费当前方案" })).toBeDefined();
   });
 });

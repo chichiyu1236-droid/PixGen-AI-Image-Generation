@@ -370,32 +370,19 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
     }
   }
 
-  async function newSession() {
-    if (busy) return;
+  const loadingSession = loadingSessionId !== null;
 
-    try {
-      const response = await fetch("/api/agent/sessions", { method: "POST" });
-      const body = await readJsonResponse<{ session?: SessionSummary; error?: string }>(response);
+  function newSession() {
+    if (busy || loadingSession) return;
 
-      if (!response.ok || !body?.session) {
-        if (body?.error === "agent_membership_required") {
-          setMembershipRequired(true);
-          return;
-        }
-        setError(mapAgentErrorMessage(body?.error ?? "session_create_failed"));
-        return;
-      }
-
-      setSessionId(body.session.id);
-      setSessions((prev) => [body.session!, ...prev.filter((item) => item.id !== body.session!.id)]);
-      setMessages([]);
-      setCanvas([]);
-      setSelectedId(null);
-      setError(null);
-      setHistoryOpen(false);
-    } catch {
-      setError(mapAgentErrorMessage("network_error"));
-    }
+    setSessionId(null);
+    setMessages([]);
+    setCanvas([]);
+    setSelectedId(null);
+    setViewIndex(0);
+    setInput("");
+    setError(null);
+    setHistoryOpen(false);
   }
 
   const selected = canvas.find((item) => item.generationId === selectedId) ?? null;
@@ -440,8 +427,9 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
 
             <button
               type="button"
-              onClick={() => void newSession()}
-              className="inline-flex items-center gap-1 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium text-[#171916] transition hover:border-[#171916]/30"
+              onClick={newSession}
+              disabled={busy || loadingSession}
+              className="inline-flex items-center gap-1 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium text-[#171916] transition hover:border-[#171916]/30 disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Plus size={13} aria-hidden />
               <span>新建对话</span>

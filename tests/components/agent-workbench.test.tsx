@@ -304,6 +304,79 @@ describe("AgentWorkbench history switcher", () => {
 
     expect(fetchMock).toHaveBeenCalledWith("/api/agent/sessions/sess-2", { cache: "no-store" });
   });
+
+  it("resets into an empty client draft on 新建对话 without POSTing /api/agent/sessions, and lazily creates a session on first send", async () => {
+    let postSessionCount = 0;
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const method = init?.method ?? "GET";
+
+      if (url === "/api/agent/sessions" && method === "GET") {
+        return Response.json({ sessions: [{ id: "sess-old", title: "旧对话" }] });
+      }
+      if (url === "/api/agent/sessions/sess-old" && method === "GET") {
+        return Response.json({
+          session: { id: "sess-old", title: "旧对话" },
+          messages: [{ id: "m-old", role: "user", content: "旧消息", created_at: createdAt }],
+          canvas: [artwork],
+        });
+      }
+      if (url === "/api/agent/sessions" && method === "POST") {
+        postSessionCount += 1;
+        return Response.json({ session: { id: "sess-new", title: null, created_at: createdAt } });
+      }
+      if (url === "/api/agent/sessions/sess-new/messages" && method === "POST") {
+        return Response.json(reply("新对话回复", 9, 1, [artwork]));
+      }
+      return new Response(JSON.stringify({}), { status: 404 });
+    });
+
+    render(<AgentWorkbench credits={10} membershipActive />);
+
+    await waitFor(() => {
+      expect(screen.getByText("旧消息")).toBeDefined();
+    });
+
+    const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: "未发送的草稿" } });
+    fireEvent.click(screen.getByRole("button", { name: /历史对话/ }));
+    expect(screen.getByText("最近会话（点击切换）")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "新建对话" }));
+
+    expect(postSessionCount).toBe(0);
+    expect(screen.queryByText("旧消息")).toBeNull();
+    expect(screen.getByText("聊出来的图会出现在这里")).toBeDefined();
+    expect(textarea.value).toBe("");
+    expect(screen.queryByText("最近会话（点击切换）")).toBeNull();
+
+    // Sending from the draft lazily creates a new session and posts the message there.
+    fireEvent.change(textarea, { target: { value: sentText } });
+    fireEvent.click(screen.getByRole("button", { name: "发送" }));
+
+    await screen.findByText("新对话回复");
+    expect(postSessionCount).toBe(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/agent/sessions/sess-new/messages",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("disables 新建对话 while a turn is in flight", async () => {
+    let resolveTurn!: (value: Response) => void;
+    const pendingTurn = new Promise<Response>((resolve) => {
+      resolveTurn = resolve;
+    });
+    mockTurn(pendingTurn as unknown as Response);
+
+    sendTurn();
+    const newSessionBtn = screen.getByRole<HTMLButtonElement>("button", { name: "新建对话" });
+    expect(newSessionBtn.disabled).toBe(true);
+
+    resolveTurn(Response.json(reply("完成", 10)));
+    await screen.findByText("完成");
+    expect(newSessionBtn.disabled).toBe(false);
+  });
 });
 
 describe("mapAgentErrorMessage", () => {

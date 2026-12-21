@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { AdminOrderActions } from "@/components/admin-order-actions";
 import { isAdminEmail } from "@/lib/admin/access";
 import { formatFenAsCny } from "@/lib/billing/money";
+import { getEffectiveOrderStatus } from "@/lib/billing/order-status";
+import { formatShanghaiDateTime } from "@/lib/format/date";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -63,15 +65,21 @@ export default async function AdminOrdersPage({ searchParams }: AdminOrdersPageP
     );
   }
 
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
   const admin = createSupabaseAdminClient();
   let query = admin
     .from("orders")
-    .select("id,user_id,pack_id,credits,amount_fen,status,channel,provider,provider_trade_no,created_at,paid_at,profiles(email)")
+    .select("id,user_id,pack_id,credits,amount_fen,status,channel,provider,provider_trade_no,expires_at,created_at,paid_at,profiles(email)")
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
-  if (statusFilter && statusFilter in STATUS_LABEL) {
-    query = query.eq("status", statusFilter as "pending" | "paid" | "expired" | "failed" | "flagged");
+  if (statusFilter === "pending") {
+    query = query.eq("status", "pending").or(`expires_at.is.null,expires_at.gt.${nowIso}`);
+  } else if (statusFilter === "expired") {
+    query = query.or(`status.eq.expired,and(status.eq.pending,expires_at.lte.${nowIso})`);
+  } else if (statusFilter && statusFilter in STATUS_LABEL) {
+    query = query.eq("status", statusFilter as "paid" | "failed" | "flagged");
   }
 
   const { data: orders, error: queryError } = await query;
@@ -143,36 +151,40 @@ export default async function AdminOrdersPage({ searchParams }: AdminOrdersPageP
                 </tr>
               </thead>
               <tbody>
-                {(orders ?? []).map((order) => (
-                  <tr key={order.id} className="align-top">
-                    <td className="border-b border-ink/5 py-2 text-ink/70">{new Date(order.created_at).toLocaleString("zh-CN")}</td>
-                    <td className="border-b border-ink/5 py-2">{(order.profiles as { email: string | null } | null)?.email ?? "-"}</td>
-                    <td className="border-b border-ink/5 py-2">
-                      {order.pack_id}({order.credits} 积分)
-                    </td>
-                    <td className="border-b border-ink/5 py-2 font-semibold">{formatFenAsCny(order.amount_fen)}</td>
-                    <td className="border-b border-ink/5 py-2">{CHANNEL_LABEL[order.channel] ?? order.channel}</td>
-                    <td className="border-b border-ink/5 py-2">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                          order.status === "paid"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : order.status === "flagged"
-                              ? "bg-red-50 text-red-700"
-                              : order.status === "pending"
-                                ? "bg-amber-50 text-amber-700"
-                                : "bg-ink/5 text-ink/60"
-                        }`}
-                      >
-                        {STATUS_LABEL[order.status] ?? order.status}
-                      </span>
-                    </td>
-                    <td className="border-b border-ink/5 py-2 font-mono text-xs text-ink/60">{order.provider_trade_no ?? "-"}</td>
-                    <td className="border-b border-ink/5 py-2">
-                      <AdminOrderActions order={{ id: order.id, status: order.status }} />
-                    </td>
-                  </tr>
-                ))}
+                {(orders ?? []).map((order) => {
+                  const effectiveStatus = getEffectiveOrderStatus(order, nowMs);
+
+                  return (
+                    <tr key={order.id} className="align-top">
+                      <td className="border-b border-ink/5 py-2 text-ink/70">{formatShanghaiDateTime(order.created_at)}</td>
+                      <td className="border-b border-ink/5 py-2">{(order.profiles as { email: string | null } | null)?.email ?? "-"}</td>
+                      <td className="border-b border-ink/5 py-2">
+                        {order.pack_id}({order.credits} 积分)
+                      </td>
+                      <td className="border-b border-ink/5 py-2 font-semibold">{formatFenAsCny(order.amount_fen)}</td>
+                      <td className="border-b border-ink/5 py-2">{CHANNEL_LABEL[order.channel] ?? order.channel}</td>
+                      <td className="border-b border-ink/5 py-2">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                            effectiveStatus === "paid"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : effectiveStatus === "flagged"
+                                ? "bg-red-50 text-red-700"
+                                : effectiveStatus === "pending"
+                                  ? "bg-amber-50 text-amber-700"
+                                  : "bg-ink/5 text-ink/60"
+                          }`}
+                        >
+                          {STATUS_LABEL[effectiveStatus] ?? effectiveStatus}
+                        </span>
+                      </td>
+                      <td className="border-b border-ink/5 py-2 font-mono text-xs text-ink/60">{order.provider_trade_no ?? "-"}</td>
+                      <td className="border-b border-ink/5 py-2">
+                        <AdminOrderActions order={{ id: order.id, status: effectiveStatus }} />
+                      </td>
+                    </tr>
+                  );
+                })}
                 {!queryError && (orders ?? []).length === 0 ? (
                   <tr>
                     <td colSpan={8} className="py-8 text-center text-ink/40">

@@ -232,7 +232,7 @@ describe("BillingPage (/billing)", () => {
     expect(getCreditBalanceMock).toHaveBeenCalledWith({ __admin: true }, "user-empty");
     expect(screen.getByRole("heading", { name: "账单与积分明细" })).toBeDefined();
     expect(screen.getByRole("link", { name: "设置 / 修改密码" }).getAttribute("href")).toBe(
-      "/auth/reset-password",
+      "/auth/reset-password?from=billing",
     );
     expect(screen.getByText("免费体验版")).toBeDefined();
     expect(screen.getByText("暂无订单记录")).toBeDefined();
@@ -470,16 +470,20 @@ describe("UpgradePage (/upgrade)", () => {
   });
 
   it.each([
-    { cycle: "yearly", label: "年付省 17%", card: "年卡" },
-    { cycle: "invalid", label: "月付", card: "月卡" },
-    { cycle: ["yearly", "monthly"], label: "月付", card: "月卡" },
-  ])("initializes pricing from cycle=$cycle", async ({ cycle, label, card }) => {
+    { cycle: "yearly", label: "年付省 17%", card: "年卡", loginHref: "/login?next=%2Fupgrade%3Fcycle%3Dyearly" },
+    { cycle: "invalid", label: "月付", card: "月卡", loginHref: "/login?next=/upgrade" },
+    { cycle: ["yearly", "monthly"], label: "月付", card: "月卡", loginHref: "/login?next=/upgrade" },
+  ])("initializes pricing from cycle=$cycle and preserves cycle on guest login links", async ({ cycle, label, card, loginHref }) => {
     getUserMock.mockResolvedValueOnce({ data: { user: null } });
     render(await UpgradePage({ searchParams: Promise.resolve({ cycle }) }));
 
     expect(screen.getByRole("button", { name: label }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("heading", { name: `标准${card}` })).toBeDefined();
     expect(screen.getByRole("heading", { name: `Pro ${card}` })).toBeDefined();
+    expect(screen.getByRole("link", { name: "登录 / 注册" }).getAttribute("href")).toBe(loginHref);
+    for (const paidLink of screen.getAllByRole("link", { name: "登录后开通" })) {
+      expect(paidLink.getAttribute("href")).toBe(loginHref);
+    }
   });
 
   it.each([
@@ -511,5 +515,23 @@ describe("UpgradePage (/upgrade)", () => {
     expect(screen.getByRole("link", { name: "去续费" }).getAttribute("href")).toBe("/upgrade");
     expect(screen.getByRole("link", { name: "查看历史账单与积分明细" }).getAttribute("href")).toBe("/billing");
     expect(screen.getAllByRole("button", { name: "立即开通" })).toHaveLength(2);
+  });
+
+  it("passes active planId and paidUntil to PricingPlans for active members", async () => {
+    const user = { id: "user-std", email: "std@example.com" };
+    getUserMock.mockResolvedValueOnce({ data: { user } });
+    getCreditBalanceMock.mockResolvedValueOnce({
+      ...EMPTY_BALANCE,
+      membershipActive: true,
+      planId: "std-month",
+      paidUntil: "2027-02-10T00:00:00.000Z",
+    } satisfies CreditBalance);
+
+    render(await UpgradePage({}));
+
+    expect(screen.getByText(/有效期至 2027-02-10/)).toBeDefined();
+    expect(screen.getByText("当前方案")).toBeDefined();
+    expect(screen.getByRole("button", { name: "续费当前方案" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "升级至 Pro" })).toBeDefined();
   });
 });
