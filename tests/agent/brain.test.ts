@@ -63,10 +63,10 @@ describe("mock brain intent routing", () => {
     if (final.kind === "text") expect(final.text).toContain("聊出来");
   });
 
-  it("plans build_prompt then generate for a concrete request", async () => {
+  it("plans direct generation for a concrete request", async () => {
     const { calls, final } = await drain("做一张高端护肤品的电商海报，极简风格", { canvas: [], selectedGenerationId: null });
 
-    expect(calls.map((call) => call.toolName)).toEqual(["build_prompt", "generate_image"]);
+    expect(calls.map((call) => call.toolName)).toEqual(["generate_image"]);
 
     if (calls[0].kind === "tool_call") {
       expect(calls[0].args).toMatchObject({ imageType: "ecommerce_hero", style: "premium_minimal", subject: "做一张高端护肤品的电商海报，极简风格" });
@@ -146,18 +146,42 @@ describe("RealBrain OpenAI tool-call protocol", () => {
   const ORIGINAL_ENV = { ...process.env };
 
   beforeEach(() => {
-    vi.clearAllMocks();
+    openaiChatMocks.create.mockReset();
+    openaiChatMocks.OpenAI.mockClear();
     process.env = {
       ...ORIGINAL_ENV,
       AGENT_PROVIDER: "real",
       AGENT_LLM_API_KEY: "test-llm-key",
       AGENT_LLM_BASE_URL: "https://llm.example.com/v1",
       AGENT_LLM_MODEL: "glm-4.6",
+      AGENT_LLM_THINKING: "disabled",
     };
   });
 
   afterEach(() => {
     process.env = { ...ORIGINAL_ENV };
+  });
+
+  it.each([400, 422])("defaults to disabled thinking and retries a relay rejection (%i) once without it", async (status) => {
+    openaiChatMocks.create.mockRejectedValueOnce(Object.assign(new Error("Unsupported thinking field"), { status }));
+    openaiChatMocks.create.mockResolvedValueOnce({ choices: [{ message: { content: "好的" } }] });
+
+    await expect(createBrain().respond(request("你好"))).resolves.toEqual({ kind: "text", text: "好的" });
+    expect(openaiChatMocks.create).toHaveBeenCalledTimes(2);
+    expect(openaiChatMocks.create.mock.calls[0][0]).toMatchObject({ thinking: { type: "disabled" } });
+    expect(openaiChatMocks.create.mock.calls[1][0]).not.toHaveProperty("thinking");
+  });
+
+  it.each([
+    ["glm-5", { type: "enabled" }],
+    ["gpt-4o-mini", undefined],
+  ])("respects thinking support and the explicit override for %s", async (model, thinking) => {
+    process.env.AGENT_LLM_MODEL = model;
+    process.env.AGENT_LLM_THINKING = "enabled";
+    openaiChatMocks.create.mockResolvedValueOnce({ choices: [{ message: { content: "好的" } }] });
+
+    await createBrain().respond(request("你好"));
+    expect(openaiChatMocks.create.mock.calls[0][0].thinking).toEqual(thinking);
   });
 
   it("extracts all tool_calls even when a relay returns finish_reason='stop'", async () => {
@@ -228,7 +252,7 @@ describe("RealBrain OpenAI tool-call protocol", () => {
             { id: "call_b", toolName: "edit_image", args: { generationId: "gen-1", instruction: "森林绿" } },
           ],
         },
-        { role: "tool", toolCallId: "call_a", toolName: "edit_image", result: { ok: true, data: { generationId: "gen-2" } } },
+        { role: "tool", toolCallId: "call_a", toolName: "edit_image", result: { ok: true, data: { generationId: "gen-2", imageUrl: "https://example.test/2.png" } } },
         { role: "tool", toolCallId: "call_b", toolName: "edit_image", result: { ok: false, error: "insufficient_credits", retryable: false } },
       ],
       tools,
@@ -260,7 +284,8 @@ describe("RealBrain OpenAI tool-call protocol", () => {
         },
       ],
     });
-    expect(sent.messages[3]).toMatchObject({ role: "tool", tool_call_id: "call_a" });
+    expect(sent.messages[3]).toMatchObject({ role: "tool", tool_call_id: "call_a", content: '{"ok":true,"data":{"generationId":"gen-2"}}' });
+    expect(sent.messages[0].content).not.toContain(canvas[0].imageUrl);
     expect(sent.messages[4]).toMatchObject({ role: "tool", tool_call_id: "call_b" });
   });
 });

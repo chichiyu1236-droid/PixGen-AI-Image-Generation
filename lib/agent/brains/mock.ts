@@ -73,7 +73,7 @@ class MockBrain implements AgentBrain {
     return [
       {
         kind: "tool_call",
-        toolName: "build_prompt",
+        toolName: "generate_image",
         args: {
           imageType: "ecommerce_hero",
           aspectRatio: "square",
@@ -84,7 +84,6 @@ class MockBrain implements AgentBrain {
           extra: "",
         },
       },
-      { kind: "tool_call", toolName: "generate_image", args: {} },
       { kind: "text", text: "生成好了（消耗 1 积分），已经放上画布。选中它之后直接说要怎么改——比如「背景换成樱花色调」。" },
     ];
   }

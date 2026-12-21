@@ -120,6 +120,21 @@ describe("build_prompt", () => {
 });
 
 describe("generate_image", () => {
+  it.each([
+    [{ subject: "护肤品海报", useCase: "poster", composition: "主体居中", aspectRatio: "portrait" }, "主体居中", "1024x1536"],
+    [{ prompt: "白底上的蓝色瓷杯", aspectRatio: "landscape" }, "白底上的蓝色瓷杯", "1536x1024"],
+  ])("generates directly using supplied fields or prompt", async (args, expectedPrompt, size) => {
+    const admin = fakeAdmin({});
+    const ctx = context(admin);
+
+    const result = await runAgentTool("generate_image", args, ctx);
+
+    expect(generateImageBase64).toHaveBeenCalledWith({ prompt: expect.stringContaining(expectedPrompt), size });
+    expect(admin.rpc).toHaveBeenCalledOnce();
+    expect(ctx.totalCredits).toBe(4);
+    expect(result).toMatchObject({ ok: true, data: { generationId: generationRow.id, imageUrl: generationRow.image_url } });
+  });
+
   it("fails fast when no prompt was built", async () => {
     const result = await runAgentTool("generate_image", {}, context(fakeAdmin({})));
 

@@ -14,8 +14,12 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AgentMessageText } from "@/components/agent-message-text";
 import { ResilientImage } from "@/components/resilient-image";
+import { readAgentStream } from "@/lib/agent/message-stream";
+import type { AgentProgressEvent, CanvasItem } from "@/lib/agent/types";
 
 const AGENT_ERROR_MESSAGES: Record<string, string> = {
   agent_turn_failed: "AI 对话服务暂时繁忙，请稍后重试（未出图不会扣积分）。",
@@ -87,15 +91,18 @@ type ChatMessage = {
   created_at: string;
 };
 
-type CanvasItem = {
-  generationId: string;
-  imageUrl: string;
-  origin: "agent" | "agent_edit" | "agent_variant" | "classic";
-  version: string;
-  basedOn: string | null;
-  promptSummary: string;
-  createdAt: string;
+type AgentMessageResponse = {
+  userMessage?: ChatMessage;
+  assistantMessage?: ChatMessage;
+  canvas?: CanvasItem[];
+  remainingCredits?: number | null;
+  error?: string;
+  userMessageRemoved?: boolean;
 };
+
+type CompletedStep = Extract<AgentProgressEvent, { type: "tool_done" }>;
+
+const INITIAL_STAGE = "正在理解需求并规划步骤…";
 
 type SessionSummary = {
   id: string;
@@ -131,6 +138,7 @@ function formatSessionTime(iso?: string): string {
 }
 
 export function AgentWorkbench({ credits, membershipActive }: { credits: number; membershipActive: boolean }) {
+  const router = useRouter();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -140,8 +148,10 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [startedAt, setStartedAt] = useState(0);
+  const [stage, setStage] = useState(INITIAL_STAGE);
+  const [completedSteps, setCompletedSteps] = useState<CompletedStep[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [spent, setSpent] = useState(0);
   const [balance, setBalance] = useState<number | null>(null);
   const [viewIndex, setViewIndex] = useState(0);
   const [membershipRequired, setMembershipRequired] = useState(!membershipActive);
@@ -238,7 +248,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
   async function send(text: string, options?: { selectedGenerationId?: string | null }) {
     const trimmed = text.trim();
 
-    if (!trimmed || busy) return;
+    if (!trimmed || busy || loadingSessionId) return;
 
     if (membershipRequired) {
       setMembershipRequired(true);
@@ -246,6 +256,9 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
     }
 
     setBusy(true);
+    setStartedAt(Date.now());
+    setStage(INITIAL_STAGE);
+    setCompletedSteps([]);
     setError(null);
     setInput("");
     const localId = `local-${Date.now()}`;
@@ -255,6 +268,8 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
     ]);
     scrollToEnd();
 
+    let creditsReported = 0;
+    let refreshCredits = false;
     try {
       let currentSession = sessionId;
 
@@ -280,19 +295,23 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
         options?.selectedGenerationId !== undefined ? options.selectedGenerationId : selectedId;
       const response = await fetch(`/api/agent/sessions/${currentSession}/messages`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
         body: JSON.stringify({ text: trimmed, selectedGenerationId }),
       });
-      const body = await readJsonResponse<{
-        userMessage?: ChatMessage;
-        assistantMessage?: ChatMessage;
-        canvas?: CanvasItem[];
-        remainingCredits?: number | null;
-        error?: string;
-        userMessageRemoved?: boolean;
-      }>(response);
+      const body = response.headers.get("content-type")?.split(";")[0].trim() === "text/event-stream"
+        ? await readAgentStream<AgentMessageResponse>(response, (event) => {
+            if (event.type === "tool_done") {
+              setCompletedSteps((steps) => [...steps, event]);
+              setStage("正在整理本步结果…");
+              creditsReported += event.creditsDeducted ?? 0;
+            } else {
+              setStage(event.type === "status" ? event.message : event.label);
+            }
+            scrollToEnd();
+          })
+        : await readJsonResponse<AgentMessageResponse>(response);
 
-      if (!response.ok || !body?.assistantMessage) {
+      if (!response.ok || !body?.assistantMessage || !body.userMessage) {
         if (body?.error === "agent_membership_required") {
           setMessages((prev) => prev.filter((message) => message.id !== localId));
           setMembershipRequired(true);
@@ -308,30 +327,32 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
       ]);
       setCanvas(body.canvas ?? []);
 
+      const creditsDeducted = (body.assistantMessage.trace ?? []).reduce(
+        (sum, item) => sum + (item.type === "tool" ? item.costCredits ?? 0 : 0),
+        0,
+      );
+      const previousIds = new Set(canvas.map((item) => item.generationId));
+      const hasNewAsset = body.canvas?.some((item) => !previousIds.has(item.generationId));
+      refreshCredits = creditsDeducted > 0 || Boolean(hasNewAsset);
       if (typeof body.remainingCredits === "number") {
+        refreshCredits ||= body.remainingCredits !== displayCredits;
         setBalance(body.remainingCredits);
-        setSpent(0);
-      } else {
-        setSpent(
-          (current) =>
-            current +
-            (body.assistantMessage?.trace ?? []).reduce(
-              (sum, item) => sum + (item.type === "tool" ? item.costCredits ?? 0 : 0),
-              0,
-            ),
-        );
+      } else if (creditsDeducted > 0 || creditsReported > 0) {
+        setBalance(Math.max(0, displayCredits - Math.max(creditsDeducted, creditsReported)));
       }
 
       const latest = body.canvas?.at(-1);
 
-      if (latest && (latest.origin === "agent" || latest.origin === "agent_edit")) {
+      if (latest && !previousIds.has(latest.generationId) && (latest.origin === "agent" || latest.origin === "agent_edit")) {
         setSelectedId(latest.generationId);
       }
 
       scrollToEnd();
     } catch (caught) {
       const code = caught instanceof AgentRequestError ? caught.code : "network_error";
-      const shouldRemoveOptimistic = caught instanceof AgentRequestError ? caught.userMessageRemoved : true;
+      const shouldRemoveOptimistic = caught instanceof AgentRequestError ? caught.userMessageRemoved : creditsReported === 0;
+
+      if (creditsReported > 0) setBalance(Math.max(0, displayCredits - creditsReported));
 
       if (shouldRemoveOptimistic) {
         setMessages((prev) => prev.filter((message) => message.id !== localId));
@@ -341,6 +362,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
       setError(mapAgentErrorMessage(code));
     } finally {
       setBusy(false);
+      if (refreshCredits || creditsReported > 0) router.refresh();
     }
   }
 
@@ -366,7 +388,6 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
       setCanvas([]);
       setSelectedId(null);
       setError(null);
-      setSpent(0);
       setHistoryOpen(false);
     } catch {
       setError(mapAgentErrorMessage("network_error"));
@@ -376,7 +397,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
   const selected = canvas.find((item) => item.generationId === selectedId) ?? null;
   const hasMessages = messages.length > 0;
   const current = canvas[Math.min(viewIndex, canvas.length - 1)] ?? canvas[canvas.length - 1];
-  const displayCredits = balance ?? Math.max(0, credits - spent);
+  const displayCredits = balance ?? credits;
 
   return (
     <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[400px_1fr] xl:grid-cols-[424px_1fr] lg:overflow-hidden">
@@ -453,7 +474,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
                       <button
                         type="button"
                         onClick={() => void loadSessionById(item.id)}
-                        disabled={isLoading}
+                        disabled={busy || isLoading}
                         className={[
                           "flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition",
                           isCurrent
@@ -504,11 +525,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
             />
           ))}
 
-          {busy ? (
-            <div className="flex items-center gap-2 text-xs text-[#6d7368]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#566c58]" aria-hidden /> Agent 正在思考…
-            </div>
-          ) : null}
+          {busy ? <TurnProgress startedAt={startedAt} stage={stage} steps={completedSteps} /> : null}
 
           {error ? (
             <p className="rounded-xl border border-[#b45340]/25 bg-[#fdf3f0] p-3 text-xs text-[#8a3222]">{error}</p>
@@ -686,6 +703,34 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
   );
 }
 
+function TurnProgress({ startedAt, stage, steps }: { startedAt: number; stage: string; steps: CompletedStep[] }) {
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [startedAt]);
+
+  return (
+    <div className="rounded-2xl border border-[#171916]/8 bg-[#f4f0e5]/85 px-3.5 py-2.5 text-xs text-[#484e45]">
+      <div className="flex flex-wrap items-center gap-2">
+        <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin text-[#566c58]" aria-hidden />
+        <span role="status">{stage}</span>
+        <span className="ml-auto tabular-nums text-[#6d7368]">已等待 {seconds} 秒</span>
+      </div>
+      {steps.length > 0 ? (
+        <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="已执行步骤">
+          {steps.map((step, index) => (
+            <li key={index} className={`rounded-full px-2 py-0.5 ${step.ok ? "bg-[#e7eee5] text-[#384a3a]" : "bg-[#fdf3f0] text-[#8a3222]"}`}>
+              {step.label}{step.ok ? "完成" : "失败"}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function ChatBubble({ message, onSelect }: { message: ChatMessage; onSelect: (id: string) => void }) {
   if (message.role === "user") {
     return (
@@ -702,7 +747,7 @@ function ChatBubble({ message, onSelect }: { message: ChatMessage; onSelect: (id
       <p className="font-display text-[11px] tracking-[0.2em] text-[#6d7368]">AGENT</p>
       {message.content ? (
         <div className="max-w-[95%] whitespace-pre-wrap rounded-[4px_1.2rem_1.2rem_1.2rem] border border-[#171916]/8 bg-[#f4f0e5]/85 px-3.5 py-2.5 text-sm leading-6 text-[#171916]">
-          {message.content}
+          <AgentMessageText text={message.content} />
         </div>
       ) : null}
       {(message.trace ?? []).map((item, index) => (

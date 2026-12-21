@@ -1,7 +1,11 @@
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AgentWorkbench, mapAgentErrorMessage } from "@/components/agent-workbench";
+
+const router = vi.hoisted(() => ({ refresh: vi.fn() }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 vi.mock("next/image", () => ({
   default: (props: React.ImgHTMLAttributes<HTMLImageElement> & { fill?: boolean }) => {
@@ -13,7 +17,120 @@ vi.mock("next/image", () => ({
 
 afterEach(() => {
   cleanup();
+  router.refresh.mockClear();
+  vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+const sentText = "画一张茶具海报";
+const createdAt = "2026-11-27T00:00:00Z";
+const artwork = {
+  generationId: "gen-1", imageUrl: "/images/showcase-perfume.webp", origin: "agent", version: "图 1 · v1",
+  basedOn: null, promptSummary: sentText, createdAt,
+};
+
+function reply(content: string, remainingCredits: number | null, costCredits = 0, canvas: unknown[] = []) {
+  return {
+    userMessage: { id: "m-user", role: "user", content: sentText, created_at: createdAt },
+    assistantMessage: {
+      id: "m-assistant", role: "assistant", content, created_at: createdAt,
+      trace: costCredits ? [{ type: "tool", name: "generate_image", costCredits, status: "done" }] : [],
+    },
+    canvas,
+    remainingCredits,
+  };
+}
+
+function mockTurn(response: Response) {
+  return vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    if (input === "/api/agent/sessions" && init?.method === "POST") {
+      return Response.json({ session: { id: "sess-1" } });
+    }
+    if (input === "/api/agent/sessions/sess-1/messages") return response;
+    return Response.json({ sessions: [] });
+  });
+}
+
+function sendTurn() {
+  render(<AgentWorkbench credits={10} membershipActive />);
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: sentText } });
+  fireEvent.click(screen.getByRole("button", { name: "发送" }));
+}
+
+describe("AgentWorkbench streamed turns", () => {
+  it("shows incremental steps, ticks the timer, and applies the completed turn", async () => {
+    vi.useFakeTimers();
+    let controller!: ReadableStreamDefaultController<Uint8Array>;
+    const stream = new ReadableStream<Uint8Array>({ start(value) { controller = value; } });
+    const encoder = new TextEncoder();
+    const emitProgress = (data: object) => controller.enqueue(encoder.encode(`event: progress\ndata: ${JSON.stringify(data)}\n\n`));
+    const fetchMock = mockTurn(new Response(stream, { headers: { "Content-Type": "text/event-stream; charset=utf-8" } }));
+
+    sendTurn();
+    await act(async () => {});
+    expect(fetchMock).toHaveBeenCalledWith("/api/agent/sessions/sess-1/messages", expect.objectContaining({
+      headers: expect.objectContaining({ Accept: "text/event-stream" }),
+    }));
+    expect(screen.getByRole("status").textContent).toBe("正在理解需求并规划步骤…");
+
+    await act(async () => {
+      controller.enqueue(encoder.encode(": ping\n\n"));
+      emitProgress({ type: "tool_done", tool: "build_prompt", label: "组装专业提示词", ok: true });
+      const frame = encoder.encode('event: progress\r\ndata: {"type":"tool_start","tool":"generate_image","label":"正在生成图片…"}\r\n\r\n');
+      controller.enqueue(frame.slice(0, -8));
+      controller.enqueue(frame.slice(-8));
+      vi.advanceTimersByTime(2000);
+    });
+    expect(screen.getByRole("status").textContent).toBe("正在生成图片…");
+    expect(screen.getByText("组装专业提示词完成")).toBeDefined();
+    expect(screen.getByText("已等待 2 秒")).toBeDefined();
+    expect(router.refresh).not.toHaveBeenCalled();
+
+    await act(async () => {
+      emitProgress({ type: "tool_done", tool: "generate_image", label: "生成图片", ok: true, creditsDeducted: 1 });
+      controller.enqueue(encoder.encode(`event: result\ndata: ${JSON.stringify(reply("生成好了", 9, 1, [artwork]))}\n\n`));
+      controller.close();
+    });
+    expect(router.refresh).toHaveBeenCalledOnce();
+    expect(screen.queryByText(/已等待/)).toBeNull();
+    expect(screen.getByText("生成好了")).toBeDefined();
+    expect(screen.getByText(sentText)).toBeDefined();
+    expect(screen.getByAltText("画布作品 图 1 · v1")).toBeDefined();
+    expect(screen.getByText("✓ 编辑对象")).toBeDefined();
+    expect(screen.getByText(/剩余积分：9/)).toBeDefined();
+  });
+
+  it.each([
+    ["recorded debit with unavailable balance", null, 1, [], 1],
+    ["independent balance change", 11, 0, [], 1],
+    ["new artwork without a trace", 10, 0, [artwork], 1],
+    ["text-only reply at the same balance", 10, 0, [], 0],
+  ] as const)("handles shell refresh for %s in legacy JSON", async (_type, balance, debit, canvas, refreshCount) => {
+    mockTurn(Response.json(reply("收到", balance, debit, [...canvas])));
+    sendTurn();
+
+    await screen.findByText("收到");
+    expect(router.refresh).toHaveBeenCalledTimes(refreshCount);
+  });
+
+  it("renders assistant links, bold and bullets while preserving disallowed links as text", async () => {
+    mockTurn(Response.json(reply(
+      "**图片已完成**\n- [查看图片](https://example.com/img.png)\n- [历史](/history)\n[click](javascript:alert(1))\n[open](//example.com/a)\n[escape](/\\example.com/a)",
+      10,
+    )));
+    sendTurn();
+
+    const link = await screen.findByRole("link", { name: "查看图片" });
+    expect(link.getAttribute("href")).toBe("https://example.com/img.png");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(screen.getByRole("link", { name: "历史" }).getAttribute("href")).toBe("/history");
+    expect(screen.queryByText(/https:\/\/example.com/)).toBeNull();
+    expect(screen.queryByRole("link", { name: /click|open|escape/ })).toBeNull();
+    expect(screen.getByText(/\[click\]\(javascript:alert\(1\)\)/)).toBeDefined();
+    expect(screen.getByText("图片已完成").tagName).toBe("STRONG");
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
 });
 
 describe("AgentWorkbench history switcher", () => {

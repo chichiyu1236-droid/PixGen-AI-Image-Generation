@@ -40,28 +40,51 @@ function enumField(label: string, options: Record<string, { label: string }>) {
   };
 }
 
+const promptFields = {
+  imageType: enumField("图片用途", imageTypes),
+  aspectRatio: enumField("画面比例", aspectRatios),
+  style: enumField("画面质感", styles),
+  scene: enumField("场景", scenes),
+  whitespace: enumField("留白", whitespaceOptions),
+  subject: { type: "string", description: "主体描述（至少 2 字）" },
+  extra: { type: "string", description: "补充说明，可留空" },
+};
+
+const directPromptSchema = z.object({
+  prompt: z.string().trim().min(2).max(2000).optional(),
+  subject: z.string().trim().min(2).max(500).optional(),
+  imageType: z.string().optional(),
+  useCase: z.string().optional(),
+  aspectRatio: z.string().optional(),
+  style: z.string().optional(),
+  scene: z.string().optional(),
+  whitespace: z.string().optional(),
+  composition: z.string().trim().max(400).optional(),
+  extra: z.string().trim().max(800).optional(),
+}).strict();
+
 export const agentToolDefinitions: ToolDefinition[] = [
   {
     name: "build_prompt",
-    description: "把用户的自然语言转成结构化画面字段并产出专业提示词。必须在 generate_image 之前调用。所有枚举字段只能取 description 里列出的值。",
+    description: "把结构化画面字段组装成专业提示词。用于单独查看提示词。",
     parameters: {
       type: "object",
-      properties: {
-        imageType: enumField("图片用途", imageTypes),
-        aspectRatio: enumField("画面比例", aspectRatios),
-        style: enumField("画面质感", styles),
-        scene: enumField("场景", scenes),
-        whitespace: enumField("留白", whitespaceOptions),
-        subject: { type: "string", description: "主体描述（必填，至少 2 字）" },
-        extra: { type: "string", description: "补充说明，可留空" },
-      },
+      properties: promptFields,
       required: ["subject"],
     },
   },
   {
     name: "generate_image",
-    description: "使用最近一次 build_prompt 的结果生成图片，消耗 1 积分。无参数。",
-    parameters: { type: "object", properties: {} },
+    description: "直接根据 subject 和画面字段，或完整 prompt 生成图片，消耗 1 积分。仅在已有 build_prompt 结果时可以省略参数。",
+    parameters: {
+      type: "object",
+      properties: {
+        ...promptFields,
+        useCase: promptFields.imageType,
+        composition: { type: "string", description: "构图要求，可留空" },
+        prompt: { type: "string", description: "完整提示词，可替代结构化画面字段" },
+      },
+    },
   },
   {
     name: "edit_image",
@@ -88,7 +111,7 @@ export async function runAgentTool(name: string, args: unknown, ctx: ToolContext
     case "build_prompt":
       return runBuildPrompt(args, ctx);
     case "generate_image":
-      return runGenerateImage(ctx);
+      return runGenerateImage(args, ctx);
     case "edit_image":
       return runEditImage(args, ctx);
     case "list_canvas":
@@ -152,9 +175,31 @@ function providerFailure(error: unknown): ToolResult {
   return { ok: false, error: "image_generation_failed", retryable: true };
 }
 
-async function runGenerateImage(ctx: ToolContext): Promise<ToolResult> {
-  if (!ctx.lastBuiltPrompt) {
-    return { ok: false, error: "no_prompt_built: call build_prompt first", retryable: true };
+async function runGenerateImage(args: unknown, ctx: ToolContext): Promise<ToolResult> {
+  const direct = directPromptSchema.safeParse(args ?? {});
+  if (!direct.success) {
+    return { ok: false, error: `invalid_arguments:${direct.error.issues[0]?.path.join(".") || "root"}`, retryable: true };
+  }
+
+  let built = ctx.lastBuiltPrompt;
+  if (Object.keys(direct.data).length > 0) {
+    const fields = direct.data;
+    const options = generateRequestSchema.safeParse({
+      subject: fields.subject ?? fields.prompt?.slice(0, 500),
+      imageType: fields.imageType ?? fields.useCase ?? "ecommerce_hero",
+      aspectRatio: fields.aspectRatio ?? "square",
+      style: fields.style ?? "premium_minimal",
+      scene: fields.scene ?? "studio",
+      whitespace: fields.whitespace ?? "balanced",
+      extra: [fields.composition, fields.extra].filter(Boolean).join("\n"),
+    });
+    if (!options.success) {
+      return { ok: false, error: `invalid_arguments:${options.error.issues[0]?.path.join(".") || "root"}`, retryable: true };
+    }
+    built = { prompt: fields.prompt ?? buildImagePrompt(options.data), options: options.data };
+  }
+  if (!built) {
+    return { ok: false, error: "no_prompt_built: provide subject or prompt", retryable: true };
   }
 
   const blocked = await preflightPaidTool(ctx);
@@ -163,7 +208,7 @@ async function runGenerateImage(ctx: ToolContext): Promise<ToolResult> {
     return blocked;
   }
 
-  const { prompt, options } = ctx.lastBuiltPrompt;
+  const { prompt, options } = built;
   let base64Image: string;
 
   try {

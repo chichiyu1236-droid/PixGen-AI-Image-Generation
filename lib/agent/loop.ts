@@ -2,7 +2,7 @@ import "server-only";
 
 import { getAgentEnv } from "@/lib/agent/env";
 import { agentToolDefinitions, runAgentTool, type ToolContext } from "@/lib/agent/tools";
-import type { AgentBrain, BrainContext, BrainTurnMessage, CanvasItem, ToolCallSpec, TraceItem } from "@/lib/agent/types";
+import type { AgentBrain, AgentProgressEvent, BrainContext, BrainTurnMessage, CanvasItem, ToolCallSpec, TraceItem } from "@/lib/agent/types";
 
 export type AgentTurnInput = {
   brain: AgentBrain;
@@ -12,6 +12,7 @@ export type AgentTurnInput = {
   /** Canvas state the brain uses to resolve edit targets. */
   context: BrainContext;
   ctx: ToolContext;
+  onProgress?: (event: AgentProgressEvent) => void;
 };
 
 export type AgentTurnResult = {
@@ -24,11 +25,20 @@ const TOOL_LABELS: Record<string, string> = {
   build_prompt: "组装专业提示词",
   generate_image: "生成图片",
   edit_image: "编辑所选图片",
+  generate_variants: "生成变体",
   list_canvas: "查看画布",
 };
 
+const TOOL_PROGRESS_LABELS: Record<string, string> = {
+  build_prompt: "正在组装专业提示词…",
+  generate_image: "正在生成图片（约 20–40 秒）…",
+  edit_image: "正在修改选中图片…",
+  generate_variants: "正在生成多张变体…",
+  list_canvas: "正在查看画布…",
+};
+
 export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurnResult> {
-  const { brain, ctx, context } = input;
+  const { brain, ctx, context, onProgress } = input;
   const maxIterations = getAgentEnv().AGENT_MAX_ITERATIONS;
   const messages: BrainTurnMessage[] = [...input.history, { role: "user", content: input.userText }];
   const trace: TraceItem[] = [];
@@ -37,6 +47,11 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurnResu
   let callSeq = 0;
 
   for (let iteration = 0; iteration < maxIterations; iteration += 1) {
+    onProgress?.({
+      type: "status",
+      stage: "thinking",
+      message: iteration === 0 ? "正在理解需求并规划步骤…" : "正在确认结果与后续步骤…",
+    });
     const response = await brain.respond({ messages, tools: agentToolDefinitions, context });
 
     if (response.kind === "text") {
@@ -73,9 +88,13 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurnResu
       const label = TOOL_LABELS[call.toolName] ?? call.toolName;
       const stepIndex = trace.length;
       trace.push({ type: "step", name: label, status: "running" });
+      const variant = call.toolName === "edit_image" && (call.args as { kind?: string } | null)?.kind === "variant";
+      const progressTool = variant ? "generate_variants" : call.toolName;
+      onProgress?.({ type: "tool_start", tool: call.toolName, label: TOOL_PROGRESS_LABELS[progressTool] ?? "正在执行工具…" });
 
       const result = await runAgentTool(call.toolName, call.args, ctx);
       const costCredits = result.ok ? Number(result.data.costCredits ?? 0) : 0;
+      onProgress?.({ type: "tool_done", tool: call.toolName, label: TOOL_LABELS[progressTool] ?? label, ok: result.ok, creditsDeducted: costCredits });
 
       trace[stepIndex] = { type: "step", name: label, status: result.ok ? "done" : "failed" };
 

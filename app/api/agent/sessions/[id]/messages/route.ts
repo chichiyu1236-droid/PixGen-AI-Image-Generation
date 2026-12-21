@@ -9,7 +9,7 @@ import { ensureUserProfile } from "@/lib/auth/ensure-profile";
 import { getCreditBalance } from "@/lib/auth/balance";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { BrainTurnMessage, CanvasItem } from "@/lib/agent/types";
+import type { AgentProgressEvent, BrainTurnMessage, CanvasItem } from "@/lib/agent/types";
 
 export const maxDuration = 300;
 
@@ -111,17 +111,36 @@ export async function POST(request: Request, context: MessagesRouteContext) {
     return NextResponse.json({ error: AGENT_MEMBERSHIP_REQUIRED }, { status: 403 });
   }
 
+  const wantsStream = request.headers.get("x-agent-stream") === "1" ||
+    request.headers.get("accept")?.split(",").some((value) => value.split(";")[0].trim().toLowerCase() === "text/event-stream");
+  const run = (onProgress?: (event: AgentProgressEvent) => void) =>
+    completeTurn({ admin, id, userId: user.id, message: parsed.data, totalCredits: gate.balance.totalCredits, onProgress });
+
+  if (wantsStream) return streamTurn(run);
+
+  const { body, status } = await run();
+  return NextResponse.json(body, { status });
+}
+
+async function completeTurn({ admin, id, userId, message, totalCredits, onProgress }: {
+  admin: ReturnType<typeof createSupabaseAdminClient>;
+  id: string;
+  userId: string;
+  message: z.infer<typeof messageRequestSchema>;
+  totalCredits: number;
+  onProgress?: (event: AgentProgressEvent) => void;
+}) {
   const userMessageId = randomUUID();
   const { error: insertUserError } = await admin.from("agent_messages").insert({
     id: userMessageId,
     session_id: id,
     role: "user",
-    content: parsed.data.text,
+    content: message.text,
   });
 
   if (insertUserError) {
     console.error(insertUserError);
-    return NextResponse.json({ error: "message_store_failed", userMessageRemoved: true }, { status: 500 });
+    return { body: { error: "message_store_failed", userMessageRemoved: true }, status: 500 };
   }
 
   const { data: historyRows } = await admin
@@ -159,16 +178,16 @@ export async function POST(request: Request, context: MessagesRouteContext) {
   } catch (error) {
     console.error(error);
     const userMessageRemoved = await removeOrphanUserMessage(admin, userMessageId);
-    return NextResponse.json({ error: "agent_provider_unavailable", userMessageRemoved }, { status: 500 });
+    return { body: { error: "agent_provider_unavailable", userMessageRemoved }, status: 500 };
   }
 
   const ctx: ToolContext = {
-    userId: user.id,
+    userId,
     sessionId: id,
     admin,
     // Evaluated once by the membership gate; the generation RPC stays the
     // authoritative per-image balance enforcement.
-    totalCredits: gate.balance.totalCredits,
+    totalCredits,
     lastBuiltPrompt: null,
   };
 
@@ -177,15 +196,16 @@ export async function POST(request: Request, context: MessagesRouteContext) {
   try {
     turn = await runAgentTurn({
       brain,
-      userText: parsed.data.text,
+      userText: message.text,
       history,
-      context: { canvas, selectedGenerationId: parsed.data.selectedGenerationId },
+      context: { canvas, selectedGenerationId: message.selectedGenerationId },
       ctx,
+      onProgress,
     });
   } catch (error) {
     console.error(error);
     const userMessageRemoved = await cleanupUserMessageIfNoNewArtwork(admin, id, userMessageId, beforeGenerationIds);
-    return NextResponse.json({ error: "agent_turn_failed", userMessageRemoved }, { status: 502 });
+    return { body: { error: "agent_turn_failed", userMessageRemoved }, status: 502 };
   }
 
   const { data: assistantMessage, error: insertAssistantError } = await admin
@@ -202,7 +222,7 @@ export async function POST(request: Request, context: MessagesRouteContext) {
   if (insertAssistantError || !assistantMessage) {
     console.error(insertAssistantError);
     const userMessageRemoved = await cleanupUserMessageIfNoNewArtwork(admin, id, userMessageId, beforeGenerationIds);
-    return NextResponse.json({ error: "message_store_failed", userMessageRemoved }, { status: 500 });
+    return { body: { error: "message_store_failed", userMessageRemoved }, status: 500 };
   }
 
   const isFirstExchange = history.length === 0;
@@ -210,7 +230,7 @@ export async function POST(request: Request, context: MessagesRouteContext) {
     .from("agent_sessions")
     .update({
       last_message_at: new Date().toISOString(),
-      ...(isFirstExchange ? { title: parsed.data.text.slice(0, 30) } : {}),
+      ...(isFirstExchange ? { title: message.text.slice(0, 30) } : {}),
     })
     .eq("id", id);
 
@@ -223,15 +243,59 @@ export async function POST(request: Request, context: MessagesRouteContext) {
   let remainingCredits: number | null = null;
 
   try {
-    remainingCredits = (await getCreditBalance(admin, user.id)).totalCredits;
+    remainingCredits = (await getCreditBalance(admin, userId)).totalCredits;
   } catch {
     remainingCredits = null;
   }
 
-  return NextResponse.json({
-    userMessage: { id: userMessageId, role: "user", content: parsed.data.text, trace: [], created_at: new Date().toISOString() },
-    assistantMessage,
-    canvas: nextCanvas,
-    remainingCredits,
+  return {
+    status: 200,
+    body: {
+      userMessage: { id: userMessageId, role: "user", content: message.text, trace: [], created_at: new Date().toISOString() },
+      assistantMessage,
+      canvas: nextCanvas,
+      remainingCredits,
+    },
+  };
+}
+
+function streamTurn(run: (onProgress: (event: AgentProgressEvent) => void) => ReturnType<typeof completeTurn>) {
+  const encoder = new TextEncoder();
+  let canceled = false;
+  let heartbeat: ReturnType<typeof setInterval>;
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      const write = (frame: string) => {
+        if (!canceled) controller.enqueue(encoder.encode(frame));
+      };
+      const emit = (event: "progress" | "result" | "error", data: unknown) => {
+        write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      };
+
+      write(": connected\n\n");
+      heartbeat = setInterval(() => write(": ping\n\n"), 10_000);
+      void run((event) => emit("progress", event))
+        .then(({ body, status }) => emit(status === 200 ? "result" : "error", body))
+        .catch((error: unknown) => {
+          console.error(error);
+          emit("error", { error: "agent_turn_failed", userMessageRemoved: false });
+        })
+        .finally(() => {
+          clearInterval(heartbeat);
+          if (!canceled) controller.close();
+        });
+    },
+    cancel() {
+      // Keep the turn's persistence and cleanup running after a client disconnect.
+      canceled = true;
+      clearInterval(heartbeat);
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+    },
   });
 }

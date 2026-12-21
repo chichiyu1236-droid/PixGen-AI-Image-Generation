@@ -65,15 +65,27 @@ describe("runAgentTurn", () => {
         toolResult({ data: { generationId: "gen-1", imageUrl: "https://example.test/1.png", origin: "agent", costCredits: 1 } }),
       );
 
-    const result = await runAgentTurn(
-      turnInput(
+    const onProgress = vi.fn();
+    const result = await runAgentTurn({
+      ...turnInput(
         scriptedBrain([
           { kind: "tool_call", toolName: "build_prompt", args: { subject: "海报" } },
           { kind: "tool_call", toolName: "generate_image", args: {} },
           { kind: "text", text: "生成好了（消耗 1 积分）。" },
         ]),
       ),
-    );
+      onProgress,
+    });
+
+    expect(onProgress.mock.calls.map(([event]) => [event.type, event.tool, event.creditsDeducted])).toEqual([
+      ["status", undefined, undefined],
+      ["tool_start", "build_prompt", undefined],
+      ["tool_done", "build_prompt", 0],
+      ["status", undefined, undefined],
+      ["tool_start", "generate_image", undefined],
+      ["tool_done", "generate_image", 1],
+      ["status", undefined, undefined],
+    ]);
 
     expect(result.replyText).toBe("生成好了（消耗 1 积分）。");
     expect(result.toolCalls.map((call) => call.name)).toEqual(["build_prompt", "generate_image"]);

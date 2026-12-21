@@ -53,6 +53,11 @@ export interface AgentBrain {
   respond(input: BrainTurnRequest): Promise<BrainTurnResponse>;
 }
 
+export type AgentProgressEvent =
+  | { type: "status"; stage: "thinking"; message: string }
+  | { type: "tool_start"; tool: string; label: string }
+  | { type: "tool_done"; tool: string; label: string; ok: boolean; creditsDeducted?: number };
+
 /** Ordered, UI-renderable record of one assistant turn. */
 export type TraceItem =
   | { type: "step"; name: string; status: "running" | "done" | "failed"; detail?: string }

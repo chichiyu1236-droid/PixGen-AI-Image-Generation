@@ -233,10 +233,10 @@ describe("GET /api/agent/sessions", () => {
 });
 
 describe("POST /api/agent/sessions/[id]/messages", () => {
-  function request(body: unknown) {
+  function request(body: unknown, headers?: Record<string, string>) {
     return new Request(`http://localhost/api/agent/sessions/${SESSION_ID}/messages`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify(body),
     });
   }
@@ -244,11 +244,13 @@ describe("POST /api/agent/sessions/[id]/messages", () => {
   it("rejects unauthenticated users", async () => {
     vi.mocked(createSupabaseServerClient).mockResolvedValue(serverClient({ user: null }) as never);
 
-    const response = await postMessage(request({ text: "做一张海报" }), {
+    const response = await postMessage(request({ text: "做一张海报" }, { Accept: "text/event-stream" }), {
       params: Promise.resolve({ id: SESSION_ID }),
     });
 
     expect(response.status).toBe(401);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    await expect(response.json()).resolves.toEqual({ error: "not_authenticated" });
   });
 
   it("returns 404 for sessions owned by others", async () => {
@@ -271,11 +273,14 @@ describe("POST /api/agent/sessions/[id]/messages", () => {
     expect(response.status).toBe(400);
   });
 
-  it("runs the mock brain end to end and returns both messages with the canvas", async () => {
+  it.each([
+    ["legacy JSON", undefined],
+    ["SSE via Accept", { Accept: "text/event-stream" }],
+    ["SSE via x-agent-stream", { "x-agent-stream": "1" }],
+  ] as const)("returns both messages with the canvas over %s", async (_mode, headers) => {
     vi.mocked(createSupabaseServerClient).mockResolvedValue(serverClient({ session: { id: SESSION_ID } }) as never);
     vi.mocked(createSupabaseAdminClient).mockReturnValue(adminClient() as never);
     vi.mocked(runAgentTool)
-      .mockResolvedValueOnce({ ok: true, data: { prompt: "专业提示词", costCredits: 0 } })
       .mockResolvedValueOnce({
         ok: true,
         data: { generationId: "55555555-5555-5555-5555-555555555555", imageUrl: "https://example.test/1.png", origin: "agent", costCredits: 1 },
@@ -292,10 +297,25 @@ describe("POST /api/agent/sessions/[id]/messages", () => {
       },
     ]);
 
-    const response = await postMessage(request({ text: "做一张高端护肤品的电商海报，极简风格" }), {
+    const response = await postMessage(request({ text: "做一张高端护肤品的电商海报，极简风格" }, headers), {
       params: Promise.resolve({ id: SESSION_ID }),
     });
-    const body = await response.json();
+    let body;
+    if (headers) {
+      expect(response.headers.get("content-type")).toContain("text/event-stream");
+      expect(response.headers.get("cache-control")).toBe("no-cache, no-transform");
+      const frames = (await response.text()).split("\n\n");
+      const events = frames.filter((frame) => frame.startsWith("event: "));
+      expect(events.map((frame) => frame.split("\n")[0])).toEqual([
+        "event: progress", "event: progress", "event: progress", "event: progress", "event: result",
+      ]);
+      expect(events[1]).toContain('"type":"tool_start","tool":"generate_image"');
+      expect(events[2]).toContain('"creditsDeducted":1');
+      body = JSON.parse(events[4].split("\ndata: ")[1]);
+    } else {
+      expect(response.headers.get("content-type")).toContain("application/json");
+      body = await response.json();
+    }
 
     expect(response.status).toBe(200);
     expect(body.userMessage.role).toBe("user");
@@ -307,6 +327,37 @@ describe("POST /api/agent/sessions/[id]/messages", () => {
       ]),
     );
     expect(body.canvas).toHaveLength(1);
+    expect(runAgentTool).toHaveBeenCalledExactlyOnceWith("generate_image", expect.objectContaining({ subject: expect.any(String) }), expect.any(Object));
+  });
+
+  it("sends a heartbeat while a tool is pending and clears it after the result", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(createSupabaseServerClient).mockResolvedValue(serverClient({ session: { id: SESSION_ID } }) as never);
+      vi.mocked(createSupabaseAdminClient).mockReturnValue(adminClient() as never);
+      vi.mocked(runAgentTool).mockImplementationOnce(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15_000));
+        return { ok: true, data: { costCredits: 1 } };
+      });
+      const response = await postMessage(request({ text: "做一张海报" }, { Accept: "text/event-stream" }), {
+        params: Promise.resolve({ id: SESSION_ID }),
+      });
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      expect(decoder.decode((await reader.read()).value)).toBe(": connected\n\n");
+      expect(decoder.decode((await reader.read()).value)).toContain('"stage":"thinking"');
+      expect(decoder.decode((await reader.read()).value)).toContain('"type":"tool_start"');
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(decoder.decode((await reader.read()).value)).toBe(": ping\n\n");
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(decoder.decode((await reader.read()).value)).toContain('"type":"tool_done"');
+      expect(decoder.decode((await reader.read()).value)).toContain('"stage":"thinking"');
+      expect(decoder.decode((await reader.read()).value)).toContain("event: result");
+      expect((await reader.read()).done).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("surfaces an insufficient-credits reply instead of charging", async () => {
@@ -349,12 +400,13 @@ describe("POST /api/agent/sessions/[id]/messages", () => {
     vi.mocked(createSupabaseServerClient).mockResolvedValue(serverClient({ session: { id: SESSION_ID } }) as never);
     vi.mocked(createSupabaseAdminClient).mockReturnValue(adminClient({ membershipActive: false }) as never);
 
-    const response = await postMessage(request({ text: "做一张海报" }), {
+    const response = await postMessage(request({ text: "做一张海报" }, { Accept: "text/event-stream" }), {
       params: Promise.resolve({ id: SESSION_ID }),
     });
     const body = await response.json();
 
     expect(response.status).toBe(403);
+    expect(response.headers.get("content-type")).toContain("application/json");
     expect(body.error).toBe("agent_membership_required");
     expect(runAgentTool).not.toHaveBeenCalled();
   });
@@ -381,7 +433,7 @@ describe("POST /api/agent/sessions/[id]/messages", () => {
     expect(runAgentTool).not.toHaveBeenCalled();
   });
 
-  it("removes the inserted user message when createBrain throws", async () => {
+  it.each([false, true])("removes the inserted user message when createBrain throws (stream=%s)", async (stream) => {
     const insertedIds: string[] = [];
     const deletedIds: string[] = [];
     vi.mocked(createSupabaseServerClient).mockResolvedValue(serverClient({ session: { id: SESSION_ID } }) as never);
@@ -397,13 +449,15 @@ describe("POST /api/agent/sessions/[id]/messages", () => {
       throw new Error("missing_api_key");
     });
 
-    const response = await postMessage(request({ text: "你好" }), {
+    const response = await postMessage(request({ text: "你好" }, stream ? { Accept: "text/event-stream" } : undefined), {
       params: Promise.resolve({ id: SESSION_ID }),
     });
-    const body = await response.json();
-
-    expect(response.status).toBe(500);
-    expect(body).toMatchObject({ error: "agent_provider_unavailable", userMessageRemoved: true });
+    expect(response.status).toBe(stream ? 200 : 500);
+    if (stream) {
+      await expect(response.text()).resolves.toContain('event: error\ndata: {"error":"agent_provider_unavailable","userMessageRemoved":true}\n\n');
+    } else {
+      await expect(response.json()).resolves.toMatchObject({ error: "agent_provider_unavailable", userMessageRemoved: true });
+    }
     expect(insertedIds).toHaveLength(1);
     expect(deletedIds).toEqual(insertedIds);
   });

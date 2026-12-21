@@ -10,6 +10,7 @@ const agentEnvSchema = z.object({
   AGENT_LLM_BASE_URL: z.string().url().default("https://open.bigmodel.cn/api/paas/v4"),
   AGENT_LLM_API_KEY: z.string().default(""),
   AGENT_LLM_MODEL: z.string().default("glm-4.6"),
+  AGENT_LLM_THINKING: z.enum(["disabled", "enabled"]).default("disabled"),
   AGENT_MAX_ITERATIONS: z.coerce.number().int().min(1).max(10).default(5),
   ALLOW_MOCK_IN_PRODUCTION: envBoolean.default(false),
 });
