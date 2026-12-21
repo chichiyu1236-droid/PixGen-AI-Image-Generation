@@ -104,7 +104,7 @@ test.describe("Agent workbench", () => {
     // 2) Concrete request -> generation lands on the canvas (5 -> 4 credits).
     await input.fill("做一张高端护肤品的电商海报，极简风格");
     await send.click();
-    await expect(page.getByText("生成好了（消耗 1 积分）")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("图片已生成（消耗 1 积分）")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByAltText("画布作品 图 1 · v1")).toBeVisible();
     await expect(page.getByText("剩余积分：104")).toBeVisible();
 
@@ -112,7 +112,7 @@ test.describe("Agent workbench", () => {
     await expect(page.getByText("编辑对象")).toBeVisible();
     await input.fill("背景换成樱花色调");
     await send.click();
-    await expect(page.getByText("改好了，新版本已经放上画布")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("图片已修改完成（消耗 1 积分）")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByAltText("画布作品 图 2 · v2")).toBeVisible();
     await expect(page.getByText("基于 图 1 · v1 修改")).toBeVisible();
     await expect(page.getByText("剩余积分：103")).toBeVisible();
@@ -120,7 +120,7 @@ test.describe("Agent workbench", () => {
     // 4) Variants: two more edits billed separately (3 -> 1 credits).
     await input.fill("给这张图生成两个不同配色的变体");
     await send.click();
-    await expect(page.getByText("两个配色变体已经放上画布")).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByText("已生成 2 张新变体（共消耗 2 积分）")).toBeVisible({ timeout: 40_000 });
     await expect(page.getByText("剩余积分：101")).toBeVisible();
     await expect(page.getByText("4 / 4")).toBeVisible();
     await page.getByRole("button", { name: "上一张" }).click();

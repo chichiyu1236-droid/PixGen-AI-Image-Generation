@@ -33,6 +33,32 @@ afterEach(() => {
 });
 
 describe("landing page conversion links", () => {
+  it("morphs the 01 classic preview frame aspect ratio when toggling 1:1 / 4:5 / 16:9", async () => {
+    render(await HomePage({}));
+
+    const features = within(document.querySelector<HTMLElement>("#features")!);
+    const frame = features.getByTestId("classic-ratio-frame");
+    const btn1x1 = features.getByRole("button", { name: "1:1" });
+    const btn4x5 = features.getByRole("button", { name: "4:5" });
+    const btn16x9 = features.getByRole("button", { name: "16:9" });
+
+    expect(btn4x5.getAttribute("aria-pressed")).toBe("true");
+    expect(frame.getAttribute("data-ratio")).toBe("4:5");
+    expect(frame.className).toContain("aspect-[4/5]");
+
+    fireEvent.click(btn1x1);
+    expect(btn1x1.getAttribute("aria-pressed")).toBe("true");
+    expect(btn4x5.getAttribute("aria-pressed")).toBe("false");
+    expect(frame.getAttribute("data-ratio")).toBe("1:1");
+    expect(frame.className).toContain("aspect-square");
+
+    fireEvent.click(btn16x9);
+    expect(btn16x9.getAttribute("aria-pressed")).toBe("true");
+    expect(btn1x1.getAttribute("aria-pressed")).toBe("false");
+    expect(frame.getAttribute("data-ratio")).toBe("16:9");
+    expect(frame.className).toContain("aspect-video");
+  });
+
   it("shows public pricing and login links for guests without evaluating membership", async () => {
     render(await HomePage({}));
 

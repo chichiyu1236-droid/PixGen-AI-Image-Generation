@@ -35,16 +35,24 @@ function request(userText: string, contextOverrides: Partial<BrainTurnRequest["c
 
 async function drain(userText: string, contextOverrides: Partial<BrainTurnRequest["context"]> = {}) {
   const brain = createMockBrain();
-  const actions = [];
+  const actions: Array<{ kind: "tool_call"; toolName: string; args: unknown }> = [];
   let response = await brain.respond(request(userText, contextOverrides));
   let guard = 0;
 
-  while (response.kind === "tool_call" && guard < 10) {
-    actions.push(response);
+  while ((response.kind === "tool_call" || response.kind === "tool_calls") && guard < 10) {
+    const batch =
+      response.kind === "tool_calls"
+        ? response.calls.map((call) => ({ kind: "tool_call" as const, toolName: call.toolName, args: call.args }))
+        : [response];
+    actions.push(...batch);
     response = await brain.respond({
       messages: [
         { role: "user", content: userText },
-        { role: "tool", toolName: response.toolName, result: { ok: true, data: { generationId: "gen-new" } } },
+        ...batch.map((call) => ({
+          role: "tool" as const,
+          toolName: call.toolName,
+          result: { ok: true as const, data: { generationId: "gen-new" } },
+        })),
       ],
       tools,
       context: { canvas, selectedGenerationId: null, ...contextOverrides },
@@ -189,15 +197,20 @@ describe("RealBrain OpenAI tool-call protocol", () => {
   });
 
   it.each([
-    ["glm-5", { type: "enabled" }],
-    ["gpt-4o-mini", undefined],
-  ])("respects thinking support and the explicit override for %s", async (model, thinking) => {
+    ["glm-5", "enabled", { type: "enabled" }, 4096, undefined],
+    ["glm-4.6", "disabled", { type: "disabled" }, 2048, 0.3],
+    ["gpt-4o-mini", "enabled", undefined, 2048, 0.3],
+    ["gpt-4o-mini", "disabled", undefined, 2048, 0.3],
+  ] as const)("respects thinking support, bounded max_tokens, and temperature for %s (%s)", async (model, thinkingMode, thinking, maxTokens, temperature) => {
     process.env.AGENT_LLM_MODEL = model;
-    process.env.AGENT_LLM_THINKING = "enabled";
+    process.env.AGENT_LLM_THINKING = thinkingMode;
     openaiChatMocks.create.mockResolvedValueOnce({ choices: [{ message: { content: "好的" } }] });
 
     await createBrain().respond(request("你好"));
-    expect(openaiChatMocks.create.mock.calls[0][0].thinking).toEqual(thinking);
+    const sent = openaiChatMocks.create.mock.calls[0][0];
+    expect(sent.thinking).toEqual(thinking);
+    expect(sent.max_tokens).toBe(maxTokens);
+    expect(sent.temperature).toBe(temperature);
   });
 
   it("extracts all tool_calls even when a relay returns finish_reason='stop'", async () => {

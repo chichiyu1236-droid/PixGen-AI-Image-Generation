@@ -406,7 +406,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
     <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[400px_1fr] xl:grid-cols-[424px_1fr] lg:overflow-hidden">
       {/* LEFT PANEL: Agent Dialogue + History Session Switcher */}
       <section className="relative flex min-h-[520px] flex-col overflow-hidden rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/90 p-4 shadow-[0_18px_50px_rgba(23,25,22,0.045)] backdrop-blur-md lg:min-h-0 lg:p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#171916]/8 pb-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#171916]/10 pb-3">
           <div>
             <p className="font-display text-xs tracking-[0.22em] text-[#566c58] uppercase">DIALOGUE</p>
             <h2 className="mt-0.5 font-display text-xl font-normal text-[#171916]">和 Agent 聊</h2>
@@ -421,7 +421,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
                 "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition",
                 historyOpen
                   ? "border-[#171916] bg-[#171916] text-[#faf7ef]"
-                  : "border-[#171916]/12 bg-[#f4f0e5]/80 text-[#484e45] hover:border-[#171916]/25 hover:text-[#171916]",
+                  : "border-[#171916]/15 bg-[#f4f0e5]/80 text-[#484e45] hover:border-[#171916]/25 hover:text-[#171916]",
               ].join(" ")}
             >
               <History size={13} aria-hidden />
@@ -441,7 +441,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
             <button
               type="button"
               onClick={() => void newSession()}
-              className="inline-flex items-center gap-1 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium text-[#171916] transition hover:border-[#171916]/30"
+              className="inline-flex items-center gap-1 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium text-[#171916] transition hover:border-[#171916]/30"
             >
               <Plus size={13} aria-hidden />
               <span>新建对话</span>
@@ -451,7 +451,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
 
         {/* Collapsible History Session Drawer */}
         {historyOpen ? (
-          <div className="mb-3 max-h-52 overflow-y-auto rounded-2xl border border-[#171916]/10 bg-[#f4f0e5]/92 p-2.5 shadow-inner studio-scroll">
+          <div className="mb-3 max-h-52 overflow-y-auto rounded-2xl border border-[#171916]/10 bg-[#f4f0e5]/90 p-2.5 shadow-inner studio-scroll">
             <div className="mb-1.5 flex items-center justify-between px-1.5 text-[11px] text-[#6d7368]">
               <span>最近会话（点击切换）</span>
               <button
@@ -536,7 +536,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
         </div>
 
         {/* Bottom Composer */}
-        <div className="border-t border-[#171916]/8 pt-3">
+        <div className="border-t border-[#171916]/10 pt-3">
           {membershipRequired ? (
             <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#b48a52]/30 bg-[#f6ebd9]/80 px-4 py-3 text-xs text-[#5a411e]">
               <Lock size={14} aria-hidden />
@@ -568,7 +568,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
                 </div>
               ) : null}
 
-              <div className="flex items-end gap-2 rounded-2xl border border-[#171916]/12 bg-[#f4f0e5]/75 px-3.5 py-2 transition focus-within:border-[#566c58]/50 focus-within:bg-[#fbf9f3]">
+              <div className="flex items-end gap-2 rounded-2xl border border-[#171916]/15 bg-[#f4f0e5]/75 px-3.5 py-2 transition focus-within:border-[#566c58]/50 focus-within:bg-[#fbf9f3]">
                 <textarea
                   rows={1}
                   value={input}
@@ -613,8 +613,8 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
       </section>
 
       {/* RIGHT PANEL: Full-Height Canvas + Version Lineage + Bottom Filmstrip */}
-      <section className="flex min-h-[520px] flex-col overflow-hidden rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/82 p-4 shadow-[0_18px_50px_rgba(23,25,22,0.045)] backdrop-blur-md lg:min-h-0 lg:p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#171916]/8 pb-3">
+      <section className="flex min-h-[520px] flex-col overflow-hidden rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/80 p-4 shadow-[0_18px_50px_rgba(23,25,22,0.045)] backdrop-blur-md lg:min-h-0 lg:p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#171916]/10 pb-3">
           <div className="flex items-baseline gap-2.5">
             <p className="font-display text-xs tracking-[0.22em] text-[#566c58] uppercase">CANVAS</p>
             <h2 className="font-display text-lg font-normal text-[#171916]">画布</h2>
@@ -633,7 +633,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
               sizes="60vw"
               className="object-cover opacity-45"
             />
-            <div className="relative z-10 max-w-sm rounded-[1.75rem] border border-[#171916]/8 bg-[#fbf9f3]/86 px-7 py-8 shadow-[0_14px_38px_rgba(23,25,22,0.05)] backdrop-blur-md">
+            <div className="relative z-10 max-w-sm rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/85 px-7 py-8 shadow-[0_14px_38px_rgba(23,25,22,0.05)] backdrop-blur-md">
               <div className="mx-auto grid h-12 w-12 place-items-center rounded-full border border-[#566c58]/20 bg-[#e7eee5] text-[#384a3a]">
                 <Sparkles size={20} aria-hidden />
               </div>
@@ -664,7 +664,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
       {/* Lightbox Modal */}
       {lightboxItem ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#171916]/82 p-4 backdrop-blur-md sm:p-8"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#171916]/80 p-4 backdrop-blur-md sm:p-8"
           role="dialog"
           aria-modal="true"
           aria-label="画布作品大图预览"
@@ -688,7 +688,7 @@ export function AgentWorkbench({ credits, membershipActive }: { credits: number;
               containerClassName="mt-8"
               className="max-h-[78vh] w-auto max-w-full rounded-2xl border border-white/15 bg-[#fbf9f3] object-contain shadow-2xl"
             />
-            <div className="flex items-center gap-3 rounded-full bg-[#fbf9f3]/92 px-5 py-2 text-xs text-[#171916] shadow-lg">
+            <div className="flex items-center gap-3 rounded-full bg-[#fbf9f3]/90 px-5 py-2 text-xs text-[#171916] shadow-lg">
               <span className="font-mono font-medium">{lightboxItem.version}</span>
               {lightboxItem.basedOn ? <span className="text-[#6d7368]">基于 {lightboxItem.basedOn} 修改</span> : null}
               <a
@@ -715,7 +715,7 @@ function TurnProgress({ startedAt, stage, steps }: { startedAt: number; stage: s
   }, [startedAt]);
 
   return (
-    <div className="rounded-2xl border border-[#171916]/8 bg-[#f4f0e5]/85 px-3.5 py-2.5 text-xs text-[#484e45]">
+    <div className="rounded-2xl border border-[#171916]/10 bg-[#f4f0e5]/85 px-3.5 py-2.5 text-xs text-[#484e45]">
       <div className="flex flex-wrap items-center gap-2">
         <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin text-[#566c58]" aria-hidden />
         <span role="status">{stage}</span>
@@ -749,7 +749,7 @@ function ChatBubble({ message, onSelect }: { message: ChatMessage; onSelect: (id
     <div className="space-y-2">
       <p className="font-display text-[11px] tracking-[0.2em] text-[#6d7368]">AGENT</p>
       {message.content ? (
-        <div className="max-w-[95%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[4px_1.2rem_1.2rem_1.2rem] border border-[#171916]/8 bg-[#f4f0e5]/85 px-3.5 py-2.5 text-sm leading-6 text-[#171916]">
+        <div className="max-w-[95%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[4px_1.2rem_1.2rem_1.2rem] border border-[#171916]/10 bg-[#f4f0e5]/85 px-3.5 py-2.5 text-sm leading-6 text-[#171916]">
           <AgentMessageText text={message.content} />
         </div>
       ) : null}
@@ -786,7 +786,7 @@ function TraceRow({ item, onSelect }: { item: TraceItem; onSelect: (id: string) 
         <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl bg-[#e7eee5]/85 px-3 py-2 text-[11px] font-semibold text-[#2d3e2f]">
           <span>⚙ {item.name}</span>
           {item.costCredits ? (
-            <span className="ml-auto rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-2 py-0.5 text-[10px] tabular-nums text-[#484e45]">
+            <span className="ml-auto rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-2 py-0.5 text-[10px] tabular-nums text-[#484e45]">
               −{item.costCredits} 积分
             </span>
           ) : null}
@@ -803,7 +803,7 @@ function TraceRow({ item, onSelect }: { item: TraceItem; onSelect: (id: string) 
   if (!item.imageUrl) return null;
 
   return (
-    <div className="w-36 overflow-hidden rounded-xl border border-[#171916]/12">
+    <div className="w-36 overflow-hidden rounded-xl border border-[#171916]/15">
       <ResilientImage
         src={item.imageUrl}
         alt={`生成结果 ${item.version ?? ""}`.trim()}
@@ -814,7 +814,7 @@ function TraceRow({ item, onSelect }: { item: TraceItem; onSelect: (id: string) 
         showOriginalLink={false}
         overlay={
           item.version ? (
-            <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-[#171916]/72 px-2 py-0.5 font-mono text-[9.5px] text-[#faf7ef]">
+            <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-[#171916]/75 px-2 py-0.5 font-mono text-[9.5px] text-[#faf7ef]">
               {item.version}
             </span>
           ) : null
@@ -900,7 +900,7 @@ function CanvasCarousel({
           />
 
           {/* Version + Editing badge */}
-          <span className="pointer-events-none absolute left-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-[#171916]/72 px-2.5 py-1 font-mono text-[10.5px] text-[#faf7ef] backdrop-blur">
+          <span className="pointer-events-none absolute left-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-[#171916]/75 px-2.5 py-1 font-mono text-[10.5px] text-[#faf7ef] backdrop-blur">
             {current.version}
             {selected ? <span className="font-sans font-semibold text-[#cde2cc]">✓ 编辑对象</span> : null}
           </span>
@@ -911,7 +911,7 @@ function CanvasCarousel({
                 type="button"
                 onClick={() => onView(Math.max(0, viewIndex - 1))}
                 disabled={viewIndex <= 0}
-                className="absolute left-2 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-[#fbf9f3]/78 text-lg leading-none text-[#171916] shadow backdrop-blur-sm transition hover:bg-[#fbf9f3] disabled:pointer-events-none disabled:opacity-35"
+                className="absolute left-2 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-[#fbf9f3]/80 text-lg leading-none text-[#171916] shadow backdrop-blur-sm transition hover:bg-[#fbf9f3] disabled:pointer-events-none disabled:opacity-35"
                 aria-label="上一张"
               >
                 ‹
@@ -920,12 +920,12 @@ function CanvasCarousel({
                 type="button"
                 onClick={() => onView(Math.min(canvas.length - 1, viewIndex + 1))}
                 disabled={viewIndex >= canvas.length - 1}
-                className="absolute right-2 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-[#fbf9f3]/78 text-lg leading-none text-[#171916] shadow backdrop-blur-sm transition hover:bg-[#fbf9f3] disabled:pointer-events-none disabled:opacity-35"
+                className="absolute right-2 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-[#fbf9f3]/80 text-lg leading-none text-[#171916] shadow backdrop-blur-sm transition hover:bg-[#fbf9f3] disabled:pointer-events-none disabled:opacity-35"
                 aria-label="下一张"
               >
                 ›
               </button>
-              <span className="pointer-events-none absolute bottom-2.5 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#fbf9f3]/82 px-3 py-1 shadow-sm backdrop-blur-sm">
+              <span className="pointer-events-none absolute bottom-2.5 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#fbf9f3]/80 px-3 py-1 shadow-sm backdrop-blur-sm">
                 {canvas.map((item, index) => (
                   <span
                     key={item.generationId}
@@ -942,8 +942,8 @@ function CanvasCarousel({
       </div>
 
       {/* Lineage & Actions Bar */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#171916]/8 bg-[#f4f0e5]/75 px-3.5 py-2">
-        <span className="rounded-md bg-[#171916]/8 px-2 py-0.5 text-[10px] font-semibold text-[#484e45]">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#171916]/10 bg-[#f4f0e5]/75 px-3.5 py-2">
+        <span className="rounded-md bg-[#171916]/10 px-2 py-0.5 text-[10px] font-semibold text-[#484e45]">
           {ORIGIN_LABEL[current.origin]}
         </span>
         {current.basedOn ? (
@@ -966,14 +966,14 @@ function CanvasCarousel({
           <button
             type="button"
             onClick={() => onVariant(current.generationId)}
-            className="rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/30 hover:text-[#171916]"
+            className="rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/30 hover:text-[#171916]"
           >
             变体
           </button>
           <button
             type="button"
             onClick={onLightbox}
-            className="inline-flex items-center gap-1 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/30 hover:text-[#171916]"
+            className="inline-flex items-center gap-1 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/30 hover:text-[#171916]"
             aria-label="放大查看画布作品"
           >
             <Maximize2 size={12} aria-hidden />
@@ -982,7 +982,7 @@ function CanvasCarousel({
           <a
             href={current.imageUrl}
             download
-            className="grid place-items-center rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3 py-1.5 text-[#484e45] transition hover:border-[#171916]/30 hover:text-[#171916]"
+            className="grid place-items-center rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3 py-1.5 text-[#484e45] transition hover:border-[#171916]/30 hover:text-[#171916]"
             aria-label="下载图片"
           >
             <Download size={13} aria-hidden />

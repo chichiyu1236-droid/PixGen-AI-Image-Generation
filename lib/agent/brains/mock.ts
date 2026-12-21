@@ -49,8 +49,21 @@ class MockBrain implements AgentBrain {
       }
 
       return [
-        { kind: "tool_call", toolName: "edit_image", args: { generationId: target, instruction: "保持主体构图与产品形态不变，整体配色换为海洋蓝方向", kind: "variant" } },
-        { kind: "tool_call", toolName: "edit_image", args: { generationId: target, instruction: "保持主体构图与产品形态不变，整体配色换为森林绿方向", kind: "variant" } },
+        {
+          kind: "tool_calls",
+          calls: [
+            {
+              id: "mock_variant_1",
+              toolName: "edit_image",
+              args: { generationId: target, instruction: "保持主体构图与产品形态不变，整体配色换为海洋蓝方向", kind: "variant" },
+            },
+            {
+              id: "mock_variant_2",
+              toolName: "edit_image",
+              args: { generationId: target, instruction: "保持主体构图与产品形态不变，整体配色换为森林绿方向", kind: "variant" },
+            },
+          ],
+        },
         { kind: "text", text: "两个配色变体已经放上画布（共消耗 2 积分）。选中喜欢的那个可以继续改。" },
       ];
     }

@@ -29,7 +29,7 @@ export function GenerateModes({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       {/* Compact studio mode switcher bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#171916]/10 bg-[#fbf9f3]/86 px-3.5 py-2.5 shadow-[0_10px_28px_rgba(23,25,22,0.035)] backdrop-blur-md">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#171916]/10 bg-[#fbf9f3]/85 px-3.5 py-2.5 shadow-[0_10px_28px_rgba(23,25,22,0.035)] backdrop-blur-md">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="创作模式切换">
           <button
             type="button"
@@ -117,7 +117,7 @@ function AgentUpgradeDialog({ onClose }: { onClose: () => void }) {
       aria-modal="true"
       aria-label="升级会员"
     >
-      <div className="w-full max-w-md rounded-[2rem] border border-[#171916]/12 bg-[#fbf9f3] p-8 text-center shadow-[0_28px_72px_rgba(23,25,22,0.18)]">
+      <div className="w-full max-w-md rounded-[2rem] border border-[#171916]/15 bg-[#fbf9f3] p-8 text-center shadow-[0_28px_72px_rgba(23,25,22,0.18)]">
         <div className="flex justify-end">
           <button
             type="button"

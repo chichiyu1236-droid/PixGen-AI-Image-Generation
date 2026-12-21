@@ -24,13 +24,13 @@ export default function TermsPage() {
           <div className="flex items-center gap-2.5">
             <Link
               href="/privacy"
-              className="rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
+              className="rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
             >
               隐私政策
             </Link>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
             >
               <ArrowLeft size={13} aria-hidden />
               返回首页
@@ -40,7 +40,7 @@ export default function TermsPage() {
       </header>
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-10 sm:px-8">
-        <article className="space-y-8 rounded-[2rem] border border-[#171916]/10 bg-[#fbf9f3]/94 p-7 shadow-[0_20px_54px_rgba(23,25,22,0.05)] sm:p-10">
+        <article className="space-y-8 rounded-[2rem] border border-[#171916]/10 bg-[#fbf9f3]/95 p-7 shadow-[0_20px_54px_rgba(23,25,22,0.05)] sm:p-10">
           <header className="border-b border-[#171916]/10 pb-6">
             <p className="inline-flex items-center gap-1.5 font-display text-xs tracking-[0.22em] text-[#566c58] uppercase">
               <FileText size={13} aria-hidden />
@@ -84,7 +84,7 @@ export default function TermsPage() {
                     <th className="border-b border-[#171916]/10 pb-2 font-medium">有效期与发放规则</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#171916]/6 text-[#484e45]">
+                <tbody className="divide-y divide-[#171916]/5 text-[#484e45]">
                   {membershipPlans.map((plan) => (
                     <tr key={plan.id}>
                       <td className="py-2.5 pr-4 font-medium text-[#171916]">{plan.name}</td>

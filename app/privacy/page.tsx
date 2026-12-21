@@ -22,13 +22,13 @@ export default function PrivacyPage() {
           <div className="flex items-center gap-2.5">
             <Link
               href="/terms"
-              className="rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
+              className="rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
             >
               服务条款
             </Link>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
             >
               <ArrowLeft size={13} aria-hidden />
               返回首页
@@ -38,7 +38,7 @@ export default function PrivacyPage() {
       </header>
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-10 sm:px-8">
-        <article className="space-y-8 rounded-[2rem] border border-[#171916]/10 bg-[#fbf9f3]/94 p-7 shadow-[0_20px_54px_rgba(23,25,22,0.05)] sm:p-10">
+        <article className="space-y-8 rounded-[2rem] border border-[#171916]/10 bg-[#fbf9f3]/95 p-7 shadow-[0_20px_54px_rgba(23,25,22,0.05)] sm:p-10">
           <header className="border-b border-[#171916]/10 pb-6">
             <p className="inline-flex items-center gap-1.5 font-display text-xs tracking-[0.22em] text-[#566c58] uppercase">
               <Lock size={13} aria-hidden />

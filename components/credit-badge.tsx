@@ -8,7 +8,7 @@ export function CreditBadge({ balance, compact = false }: { balance: CreditBalan
   return (
     <div
       className={[
-        "rounded-2xl border border-[#171916]/10 bg-[#fbf9f3]/92 text-[#171916] shadow-[0_8px_24px_rgba(23,25,22,0.04)] tabular-nums",
+        "rounded-2xl border border-[#171916]/10 bg-[#fbf9f3]/90 text-[#171916] shadow-[0_8px_24px_rgba(23,25,22,0.04)] tabular-nums",
         compact ? "px-3 py-2 text-[11px]" : "px-4 py-2.5 text-sm",
       ].join(" ")}
     >

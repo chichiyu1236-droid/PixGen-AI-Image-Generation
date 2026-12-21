@@ -593,15 +593,28 @@ export function LandingPage({
                 </div>
 
                 <div className="relative z-10 space-y-3">
-                  <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-[#171916]/10 bg-[#eee9dc] shadow-[0_12px_30px_rgba(23,25,22,0.07)]">
-                    <Image
-                      key={activeClassicSample.src}
-                      src={activeClassicSample.src}
-                      alt={activeClassicSample.alt}
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 36vw"
-                      className="object-cover transition duration-500"
-                    />
+                  <div className="flex h-[240px] w-full items-center justify-center rounded-2xl border border-[#171916]/10 bg-[#efeadd]/70 p-3 sm:h-[260px]">
+                    <div
+                      data-testid="classic-ratio-frame"
+                      data-ratio={classicRatio}
+                      className={[
+                        "relative overflow-hidden rounded-xl border border-[#171916]/10 bg-[#eee9dc] shadow-[0_12px_30px_rgba(23,25,22,0.09)] transition-all duration-300",
+                        classicRatio === "1:1"
+                          ? "aspect-square h-full max-w-full"
+                          : classicRatio === "4:5"
+                            ? "aspect-[4/5] h-full max-w-full"
+                            : "aspect-video w-full max-h-full",
+                      ].join(" ")}
+                    >
+                      <Image
+                        key={activeClassicSample.src}
+                        src={activeClassicSample.src}
+                        alt={activeClassicSample.alt}
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 36vw"
+                        className="object-cover transition duration-500"
+                      />
+                    </div>
                   </div>
 
                   {/* Interactive ratio & style bar — clean 2-row rhythm, zero orphan chips */}

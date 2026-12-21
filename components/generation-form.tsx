@@ -393,7 +393,7 @@ export function GenerationForm({
         <input type="hidden" name="whitespace" value={whitespace} />
 
         <div className="studio-scroll flex-1 space-y-5 overflow-y-auto px-5 py-5">
-          <div className="border-b border-[#171916]/8 pb-4">
+          <div className="border-b border-[#171916]/10 pb-4">
             <p className="font-display text-xs tracking-[0.22em] text-[#566c58] uppercase">CREATE</p>
             <h2 className="mt-1 font-display text-2xl font-normal text-[#171916]">告诉我们你想要什么</h2>
             <p className="mt-1.5 text-xs leading-5 text-[#6d7368]">
@@ -409,7 +409,7 @@ export function GenerationForm({
               required
               minLength={2}
               rows={3}
-              className="min-h-[88px] resize-none rounded-2xl border border-[#171916]/12 bg-[#f4f0e5]/75 p-3.5 text-sm font-normal leading-6 text-[#171916] outline-none transition placeholder:text-[#92978b] focus:border-[#566c58]/50 focus:bg-[#fbf9f3]"
+              className="min-h-[88px] resize-none rounded-2xl border border-[#171916]/15 bg-[#f4f0e5]/75 p-3.5 text-sm font-normal leading-6 text-[#171916] outline-none transition placeholder:text-[#92978b] focus:border-[#566c58]/50 focus:bg-[#fbf9f3]"
               placeholder="例如：一瓶高端护肤精华，透明玻璃瓶，银色瓶盖"
               defaultValue={initialValues.subject}
             />
@@ -611,7 +611,7 @@ export function GenerationForm({
                       <img
                         src={reference.previewUrl}
                         alt="参考图"
-                        className="h-16 w-16 rounded-xl border border-[#171916]/12 bg-[#fbf9f3] object-cover"
+                        className="h-16 w-16 rounded-xl border border-[#171916]/15 bg-[#fbf9f3] object-cover"
                       />
                       <button
                         type="button"
@@ -675,7 +675,7 @@ export function GenerationForm({
         </div>
 
         {/* Sticky Bottom Submit Action Bar */}
-        <div className="border-t border-[#171916]/8 bg-[#f4f0e5]/92 px-5 py-3.5 backdrop-blur">
+        <div className="border-t border-[#171916]/10 bg-[#f4f0e5]/90 px-5 py-3.5 backdrop-blur">
           <div className="mb-2 flex items-center justify-between text-[11px] tabular-nums text-[#6d7368]">
             <span>
               {aspectRatios[aspectRatio].label} · {styles[style].label} · {scenes[scene].label}
@@ -696,9 +696,9 @@ export function GenerationForm({
       {/* RIGHT PANEL: Full-Height Light-Linen Gallery Canvas Stage + Session Filmstrip */}
       <section
         ref={resultSectionRef}
-        className="flex min-h-[520px] flex-col overflow-hidden rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/82 p-4 shadow-[0_18px_50px_rgba(23,25,22,0.045)] backdrop-blur-md lg:min-h-0 lg:p-5"
+        className="flex min-h-[520px] flex-col overflow-hidden rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/80 p-4 shadow-[0_18px_50px_rgba(23,25,22,0.045)] backdrop-blur-md lg:min-h-0 lg:p-5"
       >
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#171916]/8 pb-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#171916]/10 pb-3">
           <div className="flex items-baseline gap-2.5">
             <p className="font-display text-xs tracking-[0.22em] text-[#566c58] uppercase">PREVIEW</p>
             <h2 className="font-display text-lg font-normal text-[#171916]">成片画布</h2>
@@ -724,7 +724,7 @@ export function GenerationForm({
                 sizes="60vw"
                 className="oil-breathe object-cover opacity-75"
               />
-              <div className="relative z-10 w-full max-w-sm rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/92 p-7 text-center shadow-[0_20px_50px_rgba(23,25,22,0.08)] backdrop-blur-md">
+              <div className="relative z-10 w-full max-w-sm rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/90 p-7 text-center shadow-[0_20px_50px_rgba(23,25,22,0.08)] backdrop-blur-md">
                 <div className="mx-auto grid h-14 w-14 place-items-center rounded-full border border-[#566c58]/25 bg-[#e7eee5] text-[#384a3a]">
                   <Loader2 className="animate-spin" size={22} aria-hidden />
                 </div>
@@ -732,7 +732,7 @@ export function GenerationForm({
                 <p className="mt-2 text-xs leading-6 text-[#484e45]">
                   通常需要几十秒，页面保持打开，完成后会自动显示。
                 </p>
-                <div className="mt-5 h-1 overflow-hidden rounded-full bg-[#171916]/8">
+                <div className="mt-5 h-1 overflow-hidden rounded-full bg-[#171916]/10">
                   <div className="h-full w-2/3 animate-pulse rounded-full bg-[#566c58]" />
                 </div>
                 <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#171916]/10 bg-[#f4f0e5] px-3.5 py-1.5 text-xs tabular-nums text-[#484e45]">
@@ -753,7 +753,7 @@ export function GenerationForm({
                   imageButtonClassName="group relative flex max-h-full max-w-full items-center justify-center focus:outline-none"
                   className="max-h-[56vh] w-auto max-w-full rounded-xl border border-[#171916]/10 bg-[#fbf9f3] object-contain shadow-[0_20px_50px_rgba(23,25,22,0.12)] transition duration-300 group-hover:scale-[1.01] lg:max-h-[calc(100vh-20.5rem)]"
                   overlay={
-                    <span className="pointer-events-none absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[#171916]/72 px-2.5 py-1 text-[11px] text-[#faf7ef] opacity-0 backdrop-blur transition group-hover:opacity-100">
+                    <span className="pointer-events-none absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[#171916]/75 px-2.5 py-1 text-[11px] text-[#faf7ef] opacity-0 backdrop-blur transition group-hover:opacity-100">
                       <Maximize2 size={11} aria-hidden /> 灯箱查看
                     </span>
                   }
@@ -761,12 +761,12 @@ export function GenerationForm({
               </div>
 
               {/* Action Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#171916]/8 bg-[#f4f0e5]/75 px-3.5 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#171916]/10 bg-[#f4f0e5]/75 px-3.5 py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setLightboxOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium text-[#171916] transition hover:border-[#171916]/30"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium text-[#171916] transition hover:border-[#171916]/30"
                   >
                     <Maximize2 size={13} aria-hidden />
                     放大查看
@@ -783,7 +783,7 @@ export function GenerationForm({
                     type="button"
                     onClick={() => formRef.current?.requestSubmit()}
                     disabled={loading || liveCredits < 1}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/30 hover:text-[#171916] disabled:opacity-45"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/30 hover:text-[#171916] disabled:opacity-45"
                   >
                     <RotateCw size={13} aria-hidden />
                     重新生成
@@ -793,7 +793,7 @@ export function GenerationForm({
                       <button
                         type="button"
                         onClick={() => void handleCopyPrompt()}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/30 hover:text-[#171916]"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/30 hover:text-[#171916]"
                       >
                         {copiedPrompt ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
                         {copiedPrompt ? "已复制提示词" : "复制提示词"}
@@ -802,7 +802,7 @@ export function GenerationForm({
                         type="button"
                         onClick={() => setShowPrompt((v) => !v)}
                         aria-expanded={showPrompt}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/30 hover:text-[#171916]"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/30 hover:text-[#171916]"
                       >
                         <FileText size={13} aria-hidden />
                         {showPrompt ? "收起 Prompt" : "查看 Prompt"}
@@ -863,7 +863,7 @@ export function GenerationForm({
                 sizes="60vw"
                 className="object-cover opacity-45"
               />
-              <div className="relative z-10 max-w-sm rounded-[1.75rem] border border-[#171916]/8 bg-[#fbf9f3]/86 px-7 py-8 shadow-[0_14px_38px_rgba(23,25,22,0.05)] backdrop-blur-md">
+              <div className="relative z-10 max-w-sm rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/85 px-7 py-8 shadow-[0_14px_38px_rgba(23,25,22,0.05)] backdrop-blur-md">
                 <div className="mx-auto grid h-12 w-12 place-items-center rounded-full border border-[#566c58]/20 bg-[#e7eee5] text-[#384a3a]">
                   <ImagePlus size={20} aria-hidden />
                 </div>
@@ -905,7 +905,7 @@ export function GenerationForm({
               containerClassName="mt-8"
               className="max-h-[78vh] w-auto max-w-full rounded-2xl border border-white/15 bg-[#fbf9f3] object-contain shadow-2xl"
             />
-            <div className="flex items-center gap-3 rounded-full bg-[#fbf9f3]/92 px-5 py-2 text-xs text-[#171916] shadow-lg">
+            <div className="flex items-center gap-3 rounded-full bg-[#fbf9f3]/90 px-5 py-2 text-xs text-[#171916] shadow-lg">
               <span>
                 {activeArtwork.aspectRatioLabel} · {activeArtwork.styleLabel}
               </span>

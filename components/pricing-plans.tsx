@@ -148,7 +148,7 @@ export function PricingPlans({
       ) : null}
 
       {/* Billing Cycle & Payment Channel Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#171916]/10 bg-[#fbf9f3]/88 p-3 shadow-[0_12px_32px_rgba(23,25,22,0.04)]">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#171916]/10 bg-[#fbf9f3]/90 p-3 shadow-[0_12px_32px_rgba(23,25,22,0.04)]">
         <BillingCycleToggle value={billing} onChange={setBilling} />
 
         {isStripe ? (
@@ -168,7 +168,7 @@ export function PricingPlans({
                 className={`rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
                   channel === item.id
                     ? "bg-[#384a3a] text-[#faf7ef]"
-                    : "border border-[#171916]/12 bg-[#fbf9f3] text-[#484e45] hover:border-[#171916]/30 hover:text-[#171916]"
+                    : "border border-[#171916]/15 bg-[#fbf9f3] text-[#484e45] hover:border-[#171916]/30 hover:text-[#171916]"
                 }`}
               >
                 {item.label}
@@ -183,7 +183,7 @@ export function PricingPlans({
       {/* Three-Column Oil Gallery Pricing Cards */}
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Free Tier */}
-        <div className="flex flex-col rounded-[1.85rem] border border-[#171916]/10 bg-[#fbf9f3]/92 p-7 shadow-[0_18px_48px_rgba(23,25,22,0.045)]">
+        <div className="flex flex-col rounded-[1.85rem] border border-[#171916]/10 bg-[#fbf9f3]/90 p-7 shadow-[0_18px_48px_rgba(23,25,22,0.045)]">
           <p className="flex min-h-6 items-center font-display text-xs tracking-[0.22em] text-[#6d7368]">FREE</p>
           <h2 className="mt-2 font-display text-2xl font-normal text-[#171916]">免费体验</h2>
           <p className="mt-4 font-display text-4xl font-normal tabular-nums text-[#171916]">¥0</p>
@@ -206,7 +206,7 @@ export function PricingPlans({
             </Link>
           )}
 
-          <ul className="mt-7 space-y-2.5 border-t border-[#171916]/8 pt-6 text-sm leading-6 text-[#484e45]">
+          <ul className="mt-7 space-y-2.5 border-t border-[#171916]/10 pt-6 text-sm leading-6 text-[#484e45]">
             <li className="flex items-start gap-2">
               <Check size={15} className="mt-1 shrink-0 text-[#566c58]" aria-hidden />
               <span>5 张一次性试用积分，不刷新</span>
@@ -248,7 +248,7 @@ export function PricingPlans({
                 "relative flex flex-col overflow-hidden rounded-[1.85rem] border p-7 transition",
                 tier.popular
                   ? "border-[#566c58]/55 bg-[#fbf9f3] shadow-[0_24px_64px_rgba(56,74,58,0.12)]"
-                  : "border-[#171916]/10 bg-[#fbf9f3]/92 shadow-[0_18px_48px_rgba(23,25,22,0.045)]",
+                  : "border-[#171916]/10 bg-[#fbf9f3]/90 shadow-[0_18px_48px_rgba(23,25,22,0.045)]",
               ].join(" ")}
             >
               {tier.popular ? (
@@ -299,7 +299,7 @@ export function PricingPlans({
                   </Link>
                 )}
 
-                <ul className="mt-7 space-y-2.5 border-t border-[#171916]/8 pt-6 text-sm leading-6 text-[#484e45]">
+                <ul className="mt-7 space-y-2.5 border-t border-[#171916]/10 pt-6 text-sm leading-6 text-[#484e45]">
                   <li className="flex items-start gap-2">
                     <Check size={15} className="mt-1 shrink-0 text-[#566c58]" aria-hidden />
                     <span>每期 {plan.quotaPerTranche} 张生成额度</span>
@@ -332,7 +332,7 @@ export function PricingPlans({
       ) : null}
 
       {/* Concise Editorial FAQ Strip */}
-      <section id="faq" aria-label="常见问题" className="grid gap-6 rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/82 p-6 md:grid-cols-3">
+      <section id="faq" aria-label="常见问题" className="grid gap-6 rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/80 p-6 md:grid-cols-3">
         {FAQ_ITEMS.map((item) => (
           <div key={item.q} className="space-y-1.5">
             <h3 className="text-sm font-semibold text-[#171916]">{item.q}</h3>

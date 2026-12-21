@@ -309,11 +309,11 @@ describe("POST /api/agent/sessions/[id]/messages", () => {
       const frames = (await response.text()).split("\n\n");
       const events = frames.filter((frame) => frame.startsWith("event: "));
       expect(events.map((frame) => frame.split("\n")[0])).toEqual([
-        "event: progress", "event: progress", "event: progress", "event: progress", "event: result",
+        "event: progress", "event: progress", "event: progress", "event: result",
       ]);
       expect(events[1]).toContain('"type":"tool_start","tool":"generate_image"');
       expect(events[2]).toContain('"creditsDeducted":1');
-      body = JSON.parse(events[4].split("\ndata: ")[1]);
+      body = JSON.parse(events[3].split("\ndata: ")[1]);
     } else {
       expect(response.headers.get("content-type")).toContain("application/json");
       body = await response.json();
@@ -322,6 +322,8 @@ describe("POST /api/agent/sessions/[id]/messages", () => {
     expect(response.status).toBe(200);
     expect(body.userMessage.role).toBe("user");
     expect(body.assistantMessage.role).toBe("assistant");
+    expect(body.assistantMessage.content).toBe("图片已生成（消耗 1 积分），已放入右侧画布。点击画面即可选中继续修改。");
+    expect(body.assistantMessage.content).not.toMatch(/https?:\/\//);
     expect(body.assistantMessage.trace).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: "tool", name: "generate_image", costCredits: 1, status: "done" }),
@@ -372,7 +374,6 @@ describe("POST /api/agent/sessions/[id]/messages", () => {
       await vi.advanceTimersByTimeAsync(5_000);
       if (scenario === "result") {
         expect(decoder.decode((await reader.read()).value)).toContain('"type":"tool_done"');
-        expect(decoder.decode((await reader.read()).value)).toContain('"stage":"thinking"');
         expect(decoder.decode((await reader.read()).value)).toContain("event: result");
       }
       expect(onInsertMessage).toHaveBeenCalledWith(expect.objectContaining({ role: "assistant" }));

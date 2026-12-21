@@ -102,7 +102,7 @@ export default async function PayPage({ params, searchParams }: PayPageProps) {
           <BrandMark href="/" compact />
           <Link
             href="/upgrade"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
           >
             <ArrowLeft size={13} aria-hidden />
             返回会员方案
@@ -133,7 +133,7 @@ export default async function PayPage({ params, searchParams }: PayPageProps) {
         />
       </main>
 
-      <footer className="border-t border-[#171916]/8 px-5 py-4 text-center text-xs text-[#6d7368]">
+      <footer className="border-t border-[#171916]/10 px-5 py-4 text-center text-xs text-[#6d7368]">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-4">
           <Link href="/billing" className="underline-offset-4 hover:text-[#171916] hover:underline">
             账单与明细

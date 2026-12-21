@@ -109,14 +109,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           </div>
           <Link
             href="/"
-            className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
+            className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3.5 py-1.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
           >
             <ArrowLeft size={13} aria-hidden />
             返回首页
           </Link>
         </div>
 
-        <div className="mx-auto my-8 w-full max-w-md rounded-[2rem] border border-[#171916]/10 bg-[#fbf9f3]/94 p-7 shadow-[0_24px_64px_rgba(23,25,22,0.065)] backdrop-blur sm:p-9">
+        <div className="mx-auto my-8 w-full max-w-md rounded-[2rem] border border-[#171916]/10 bg-[#fbf9f3]/95 p-7 shadow-[0_24px_64px_rgba(23,25,22,0.065)] backdrop-blur sm:p-9">
           <p className="font-display text-xs tracking-[0.22em] text-[#566c58] uppercase">LOGIN</p>
           <h1 className="mt-2.5 font-display text-3xl font-normal leading-tight text-[#171916] sm:text-4xl">
             登录后开始生成

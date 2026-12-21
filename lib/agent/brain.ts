@@ -69,10 +69,12 @@ class RealBrain implements AgentBrain {
       }
     }
 
+    const isThinkingEnabled = this.thinking?.type === "enabled";
     const params: OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming = {
       model: this.model,
       messages,
-      ...(this.thinking?.type === "disabled" ? { temperature: 0.3, max_tokens: 2048 } : {}),
+      max_tokens: isThinkingEnabled ? 4096 : 2048,
+      ...(isThinkingEnabled ? {} : { temperature: 0.3 }),
       tools: input.tools.map((tool) => ({
         type: "function" as const,
         function: {

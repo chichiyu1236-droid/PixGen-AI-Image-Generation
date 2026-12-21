@@ -20,7 +20,7 @@ export function BrandMark({ href = "/", compact = false }: { href?: string; comp
     <Link href={href} className="group inline-flex items-center gap-2.5 text-[#171916] focus:outline-none">
       <span
         aria-hidden
-        className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[#171916]/12 bg-[#fbf9f3] shadow-[0_4px_14px_rgba(23,25,22,0.06)] transition group-hover:border-[#566c58]/40"
+        className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[#171916]/15 bg-[#fbf9f3] shadow-[0_4px_14px_rgba(23,25,22,0.06)] transition group-hover:border-[#566c58]/40"
       >
         <span className="h-3.5 w-3.5 rounded-full bg-[radial-gradient(circle_at_35%_35%,#b48a52_0%,#566c58_62%,#171916_100%)] opacity-85" />
       </span>
@@ -57,7 +57,7 @@ export function AppShell({
           : "flex min-h-screen flex-col text-[#171916] lg:flex-row"
       }
     >
-      <aside className="sticky top-0 z-30 flex flex-col border-b border-[#171916]/10 bg-[#f4f0e5]/92 backdrop-blur-xl lg:static lg:h-screen lg:w-[228px] lg:shrink-0 lg:border-b-0 lg:border-r">
+      <aside className="sticky top-0 z-30 flex flex-col border-b border-[#171916]/10 bg-[#f4f0e5]/90 backdrop-blur-xl lg:static lg:h-screen lg:w-[228px] lg:shrink-0 lg:border-b-0 lg:border-r">
         {/* Brand header (desktop) / Top strip (mobile) */}
         <div className="flex items-center justify-between gap-3 px-4 py-3 lg:flex-col lg:items-stretch lg:px-5 lg:pb-5 lg:pt-6">
           <BrandMark />
@@ -66,7 +66,7 @@ export function AppShell({
             onClick={() => setMobileMenuOpen((open) => !open)}
             aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? "收起导航菜单" : "展开导航菜单"}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#171916]/12 bg-[#fbf9f3] text-[#171916] transition hover:border-[#171916]/25 lg:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#171916]/15 bg-[#fbf9f3] text-[#171916] transition hover:border-[#171916]/25 lg:hidden"
           >
             {mobileMenuOpen ? <X size={17} aria-hidden /> : <Menu size={17} aria-hidden />}
           </button>
@@ -77,7 +77,7 @@ export function AppShell({
           aria-label="主导航"
           className={[
             mobileMenuOpen ? "flex" : "hidden",
-            "flex-col gap-1 border-t border-[#171916]/8 px-3 py-3 lg:flex lg:flex-1 lg:border-t-0 lg:px-3.5 lg:py-2",
+            "flex-col gap-1 border-t border-[#171916]/10 px-3 py-3 lg:flex lg:flex-1 lg:border-t-0 lg:px-3.5 lg:py-2",
           ].join(" ")}
         >
           <p className="hidden px-3 pb-2 text-[10px] font-medium tracking-[0.22em] text-[#92978b] uppercase lg:block">
@@ -109,7 +109,7 @@ export function AppShell({
           })}
 
           {/* Reserved future Video Studio slot (/video) */}
-          <div className="mt-2 border-t border-[#171916]/8 pt-2.5">
+          <div className="mt-2 border-t border-[#171916]/10 pt-2.5">
             <button
               type="button"
               onClick={() => setVideoNotice((show) => !show)}
@@ -123,13 +123,13 @@ export function AppShell({
               </span>
             </button>
             {videoNotice ? (
-              <p className="mx-2 mt-1.5 rounded-xl border border-[#171916]/8 bg-[#fbf9f3]/90 px-3 py-2 text-[11px] leading-5 text-[#6d7368]">
+              <p className="mx-2 mt-1.5 rounded-xl border border-[#171916]/10 bg-[#fbf9f3]/90 px-3 py-2 text-[11px] leading-5 text-[#6d7368]">
                 视频功能还在开发中，上线后会在这里开放。
               </p>
             ) : null}
           </div>
 
-          <div className="mt-auto flex items-center gap-3 border-t border-[#171916]/8 px-3 pt-3 text-[11px] text-[#6d7368]">
+          <div className="mt-auto flex items-center gap-3 border-t border-[#171916]/10 px-3 pt-3 text-[11px] text-[#6d7368]">
             <Link href="/terms" onClick={() => setMobileMenuOpen(false)} className="transition hover:text-[#171916]">
               服务条款
             </Link>
@@ -143,11 +143,11 @@ export function AppShell({
         </nav>
 
         {/* Account area: single CreditBadge & LogoutButton across desktop and mobile */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#171916]/8 bg-[#eee9dc]/65 px-4 py-2 lg:flex-col lg:items-stretch lg:gap-2.5 lg:bg-transparent lg:px-4 lg:py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#171916]/10 bg-[#eee9dc]/65 px-4 py-2 lg:flex-col lg:items-stretch lg:gap-2.5 lg:bg-transparent lg:px-4 lg:py-4">
           <div className="min-w-0 flex-1 lg:flex-none">
             <CreditBadge balance={balance} compact />
           </div>
-          <LogoutButton className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3.5 py-2 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916] lg:w-full" />
+          <LogoutButton className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3.5 py-2 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916] lg:w-full" />
         </div>
       </aside>
 

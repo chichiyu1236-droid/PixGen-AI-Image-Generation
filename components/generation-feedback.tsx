@@ -55,7 +55,7 @@ export function GenerationFeedback({
           sizeClass,
           feedback === "liked"
             ? "border-[#384a3a] bg-[#384a3a] text-[#faf7ef]"
-            : "border-[#171916]/12 bg-[#fbf9f3] text-[#484e45] hover:border-[#171916]/25 hover:text-[#171916]",
+            : "border-[#171916]/15 bg-[#fbf9f3] text-[#484e45] hover:border-[#171916]/25 hover:text-[#171916]",
         ].join(" ")}
       >
         <ThumbsUp size={13} aria-hidden />
@@ -70,7 +70,7 @@ export function GenerationFeedback({
           sizeClass,
           feedback === "disliked"
             ? "border-[#171916] bg-[#171916] text-[#faf7ef]"
-            : "border-[#171916]/12 bg-[#fbf9f3] text-[#484e45] hover:border-[#171916]/25 hover:text-[#171916]",
+            : "border-[#171916]/15 bg-[#fbf9f3] text-[#484e45] hover:border-[#171916]/25 hover:text-[#171916]",
         ].join(" ")}
       >
         <ThumbsDown size={13} aria-hidden />
@@ -79,7 +79,7 @@ export function GenerationFeedback({
       {regenerateHref ? (
         <Link
           className={[
-            "inline-flex items-center gap-1.5 rounded-full border border-[#171916]/12 bg-[#fbf9f3] font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]",
+            "inline-flex items-center gap-1.5 rounded-full border border-[#171916]/15 bg-[#fbf9f3] font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]",
             sizeClass,
           ].join(" ")}
           href={regenerateHref}

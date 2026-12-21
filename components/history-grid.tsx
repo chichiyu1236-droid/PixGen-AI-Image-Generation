@@ -259,7 +259,7 @@ export function HistoryGrid({ generations }: { generations: Generation[] }) {
             return (
               <article
                 key={item.id}
-                className="group flex flex-col overflow-hidden rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/92 shadow-[0_16px_44px_rgba(23,25,22,0.045)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_60px_rgba(23,25,22,0.09)]"
+                className="group flex flex-col overflow-hidden rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/90 shadow-[0_16px_44px_rgba(23,25,22,0.045)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_60px_rgba(23,25,22,0.09)]"
               >
                 {/* Matted Image Stage */}
                 {item.image_url ? (
@@ -267,7 +267,7 @@ export function HistoryGrid({ generations }: { generations: Generation[] }) {
                     <button
                       type="button"
                       onClick={() => setActiveItem(item)}
-                      className="relative block aspect-[4/3] w-full overflow-hidden rounded-[1.15rem] border border-[#171916]/8 bg-[#eee9dc] focus:outline-none"
+                      className="relative block aspect-[4/3] w-full overflow-hidden rounded-[1.15rem] border border-[#171916]/10 bg-[#eee9dc] focus:outline-none"
                       aria-label={`查看 ${item.input_subject} 详情`}
                     >
                       <Image
@@ -291,7 +291,7 @@ export function HistoryGrid({ generations }: { generations: Generation[] }) {
                       <a
                         href={item.image_url}
                         download
-                        className="pointer-events-auto inline-flex items-center gap-1 rounded-full bg-[#fbf9f3]/92 px-3 py-1.5 text-[11px] font-medium text-[#171916] shadow backdrop-blur transition hover:bg-white"
+                        className="pointer-events-auto inline-flex items-center gap-1 rounded-full bg-[#fbf9f3]/90 px-3 py-1.5 text-[11px] font-medium text-[#171916] shadow backdrop-blur transition hover:bg-white"
                       >
                         <Download size={11} aria-hidden /> 下载
                       </a>
@@ -320,7 +320,7 @@ export function HistoryGrid({ generations }: { generations: Generation[] }) {
                         {tags.slice(0, 3).map((tag) => (
                           <span
                             key={tag}
-                            className="rounded-full border border-[#171916]/8 bg-[#f4f0e5]/85 px-2.5 py-0.5 text-[11px] text-[#484e45]"
+                            className="rounded-full border border-[#171916]/10 bg-[#f4f0e5]/85 px-2.5 py-0.5 text-[11px] text-[#484e45]"
                           >
                             {tag}
                           </span>
@@ -330,7 +330,7 @@ export function HistoryGrid({ generations }: { generations: Generation[] }) {
                   </div>
 
                   {/* Always-visible essential actions (keeps E2E link "用作参考图" immediately clickable) */}
-                  <div className="flex flex-wrap items-center gap-1.5 border-t border-[#171916]/8 pt-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-1.5 border-t border-[#171916]/10 pt-3 text-xs">
                     {item.image_url ? (
                       <Link
                         className="inline-flex items-center gap-1 rounded-full bg-[#171916] px-3 py-1.5 font-medium text-[#faf7ef] transition hover:bg-[#2a2e28]"
@@ -343,7 +343,7 @@ export function HistoryGrid({ generations }: { generations: Generation[] }) {
                     <button
                       type="button"
                       onClick={() => void copyPrompt(item)}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3 py-1.5 font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3 py-1.5 font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
                     >
                       {copiedId === item.id ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
                       {copiedId === item.id ? "已复制" : "复制提示词"}
@@ -432,7 +432,7 @@ export function HistoryGrid({ generations }: { generations: Generation[] }) {
                     <button
                       type="button"
                       onClick={() => void copyPrompt(activeItem)}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-2.5 py-1 text-[11px] font-medium text-[#484e45] transition hover:text-[#171916]"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-2.5 py-1 text-[11px] font-medium text-[#484e45] transition hover:text-[#171916]"
                     >
                       {copiedId === activeItem.id ? <Check size={11} aria-hidden /> : <Copy size={11} aria-hidden />}
                       {copiedId === activeItem.id ? "已复制" : "一键复制"}

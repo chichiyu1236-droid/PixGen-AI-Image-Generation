@@ -298,7 +298,7 @@ export function PayClient({
   }
 
   return (
-    <section className="w-full max-w-md rounded-[2rem] border border-[#171916]/10 bg-[#fbf9f3]/94 p-8 text-center shadow-[0_24px_64px_rgba(23,25,22,0.07)] backdrop-blur tabular-nums">
+    <section className="w-full max-w-md rounded-[2rem] border border-[#171916]/10 bg-[#fbf9f3]/95 p-8 text-center shadow-[0_24px_64px_rgba(23,25,22,0.07)] backdrop-blur tabular-nums">
       <p className="font-display text-xs tracking-[0.22em] text-[#566c58] uppercase">CHECKOUT</p>
 
       {status === "pending" ? (

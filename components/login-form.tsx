@@ -359,7 +359,7 @@ export function LoginForm({
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="name@example.com"
-              className="rounded-2xl border border-[#171916]/12 bg-[#f4f0e5]/75 px-4 py-3 text-sm text-[#171916] outline-none transition placeholder:text-[#92978b] focus:border-[#566c58]/50 focus:bg-[#fbf9f3]"
+              className="rounded-2xl border border-[#171916]/15 bg-[#f4f0e5]/75 px-4 py-3 text-sm text-[#171916] outline-none transition placeholder:text-[#92978b] focus:border-[#566c58]/50 focus:bg-[#fbf9f3]"
             />
           </label>
 
@@ -375,7 +375,7 @@ export function LoginForm({
                 value={otpToken}
                 onChange={(event) => setOtpToken(event.target.value.replace(/\D/g, "").slice(0, 6))}
                 placeholder="输入 6 位数字"
-                className="min-w-0 flex-1 rounded-2xl border border-[#171916]/12 bg-[#f4f0e5]/75 px-4 py-3 font-mono text-sm tracking-[0.18em] text-[#171916] outline-none transition placeholder:font-sans placeholder:tracking-normal placeholder:text-[#92978b] focus:border-[#566c58]/50 focus:bg-[#fbf9f3]"
+                className="min-w-0 flex-1 rounded-2xl border border-[#171916]/15 bg-[#f4f0e5]/75 px-4 py-3 font-mono text-sm tracking-[0.18em] text-[#171916] outline-none transition placeholder:font-sans placeholder:tracking-normal placeholder:text-[#92978b] focus:border-[#566c58]/50 focus:bg-[#fbf9f3]"
               />
               <button
                 type="button"
@@ -437,7 +437,7 @@ export function LoginForm({
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="name@example.com"
-              className="rounded-2xl border border-[#171916]/12 bg-[#f4f0e5]/75 px-4 py-3 text-sm text-[#171916] outline-none transition placeholder:text-[#92978b] focus:border-[#566c58]/50 focus:bg-[#fbf9f3]"
+              className="rounded-2xl border border-[#171916]/15 bg-[#f4f0e5]/75 px-4 py-3 text-sm text-[#171916] outline-none transition placeholder:text-[#92978b] focus:border-[#566c58]/50 focus:bg-[#fbf9f3]"
             />
           </label>
 
@@ -469,7 +469,7 @@ export function LoginForm({
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="name@example.com"
-              className="rounded-2xl border border-[#171916]/12 bg-[#f4f0e5]/75 px-4 py-3 text-sm text-[#171916] outline-none transition placeholder:text-[#92978b] focus:border-[#566c58]/50 focus:bg-[#fbf9f3]"
+              className="rounded-2xl border border-[#171916]/15 bg-[#f4f0e5]/75 px-4 py-3 text-sm text-[#171916] outline-none transition placeholder:text-[#92978b] focus:border-[#566c58]/50 focus:bg-[#fbf9f3]"
             />
           </label>
 
@@ -483,7 +483,7 @@ export function LoginForm({
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="至少 6 位字符"
-              className="rounded-2xl border border-[#171916]/12 bg-[#f4f0e5]/75 px-4 py-3 text-sm text-[#171916] outline-none transition placeholder:text-[#92978b] focus:border-[#566c58]/50 focus:bg-[#fbf9f3]"
+              className="rounded-2xl border border-[#171916]/15 bg-[#f4f0e5]/75 px-4 py-3 text-sm text-[#171916] outline-none transition placeholder:text-[#92978b] focus:border-[#566c58]/50 focus:bg-[#fbf9f3]"
             />
           </label>
 

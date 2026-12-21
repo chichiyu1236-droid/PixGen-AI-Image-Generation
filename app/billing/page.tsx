@@ -202,7 +202,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/auth/reset-password"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-4 py-2.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-4 py-2.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]"
             >
               <KeyRound size={14} aria-hidden />
               设置 / 修改密码
@@ -219,7 +219,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
 
         {/* Membership & Dual-Pool Balance Summary */}
         <section aria-label="账户权益概览" className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-[1.6rem] border border-[#171916]/10 bg-[#fbf9f3]/92 p-5 shadow-[0_14px_36px_rgba(23,25,22,0.04)]">
+          <div className="rounded-[1.6rem] border border-[#171916]/10 bg-[#fbf9f3]/90 p-5 shadow-[0_14px_36px_rgba(23,25,22,0.04)]">
             <div className="flex items-center justify-between gap-2 text-xs text-[#6d7368]">
               <span>会员状态</span>
               <Crown size={15} className="text-[#566c58]" aria-hidden />
@@ -255,7 +255,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
             )}
           </div>
 
-          <div className="rounded-[1.6rem] border border-[#171916]/10 bg-[#fbf9f3]/92 p-5 shadow-[0_14px_36px_rgba(23,25,22,0.04)] tabular-nums">
+          <div className="rounded-[1.6rem] border border-[#171916]/10 bg-[#fbf9f3]/90 p-5 shadow-[0_14px_36px_rgba(23,25,22,0.04)] tabular-nums">
             <div className="flex items-center justify-between gap-2 text-xs text-[#6d7368]">
               <span>订阅池积分</span>
               <Sparkles size={15} className="text-[#566c58]" aria-hidden />
@@ -271,7 +271,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
             </p>
           </div>
 
-          <div className="rounded-[1.6rem] border border-[#171916]/10 bg-[#fbf9f3]/92 p-5 shadow-[0_14px_36px_rgba(23,25,22,0.04)] tabular-nums">
+          <div className="rounded-[1.6rem] border border-[#171916]/10 bg-[#fbf9f3]/90 p-5 shadow-[0_14px_36px_rgba(23,25,22,0.04)] tabular-nums">
             <div className="flex items-center justify-between gap-2 text-xs text-[#6d7368]">
               <span>永久池积分</span>
               <Coins size={15} className="text-[#b48a52]" aria-hidden />
@@ -287,8 +287,8 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
         </section>
 
         {/* Order History */}
-        <section className="rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/92 p-6 shadow-[0_16px_42px_rgba(23,25,22,0.04)]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#171916]/8 pb-4">
+        <section className="rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/90 p-6 shadow-[0_16px_42px_rgba(23,25,22,0.04)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#171916]/10 pb-4">
             <div className="flex items-center gap-2">
               <ReceiptText size={18} className="text-[#566c58]" aria-hidden />
               <h2 className="font-display text-xl font-normal text-[#171916]">历史订单</h2>
@@ -323,7 +323,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
                     <th className="border-b border-[#171916]/10 pb-3 font-medium">操作 / 订单号</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#171916]/6 tabular-nums">
+                <tbody className="divide-y divide-[#171916]/5 tabular-nums">
                   {orders.map((order) => {
                     const channel: string = order.channel;
                     const isEffectivelyExpired =
@@ -385,8 +385,8 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
         </section>
 
         {/* Credit Events Ledger */}
-        <section className="rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/92 p-6 shadow-[0_16px_42px_rgba(23,25,22,0.04)]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#171916]/8 pb-4">
+        <section className="rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/90 p-6 shadow-[0_16px_42px_rgba(23,25,22,0.04)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#171916]/10 pb-4">
             <div className="flex items-center gap-2">
               <History size={18} className="text-[#566c58]" aria-hidden />
               <h2 className="font-display text-xl font-normal text-[#171916]">积分变动流水</h2>
@@ -411,7 +411,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
                     <th className="border-b border-[#171916]/10 pb-3 font-medium">说明</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#171916]/6 tabular-nums">
+                <tbody className="divide-y divide-[#171916]/5 tabular-nums">
                   {creditEvents.map((event) => {
                     const eventType: string = event.type;
                     const positive = event.amount > 0;

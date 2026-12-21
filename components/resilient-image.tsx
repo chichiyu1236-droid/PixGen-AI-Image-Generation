@@ -208,7 +208,7 @@ function ResilientImageInner({
     return (
       <div
         className={[
-          "flex flex-col items-center justify-center rounded-2xl border border-[#171916]/12 bg-[#fbf9f3]/95 text-center shadow-[0_12px_32px_rgba(23,25,22,0.06)]",
+          "flex flex-col items-center justify-center rounded-2xl border border-[#171916]/15 bg-[#fbf9f3]/95 text-center shadow-[0_12px_32px_rgba(23,25,22,0.06)]",
           showOriginalLink ? "min-h-[200px] min-w-[260px] max-w-sm px-10 py-6" : "min-h-[112px] w-full px-3 py-4",
           containerClassName,
         ]
@@ -275,7 +275,7 @@ function ResilientImageInner({
           role="status"
           aria-live="polite"
           className={[
-            "pointer-events-none flex items-center justify-center gap-2 rounded-full border border-[#171916]/10 bg-[#fbf9f3]/92 px-3.5 py-1.5 text-xs text-[#484e45] shadow-sm backdrop-blur",
+            "pointer-events-none flex items-center justify-center gap-2 rounded-full border border-[#171916]/10 bg-[#fbf9f3]/90 px-3.5 py-1.5 text-xs text-[#484e45] shadow-sm backdrop-blur",
             status === "retrying" ? "" : "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2",
           ]
             .filter(Boolean)

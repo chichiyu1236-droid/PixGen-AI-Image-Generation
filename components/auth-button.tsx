@@ -7,7 +7,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 export function GoogleLoginButton({
   next = "/generate",
-  className = "inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#171916]/14 bg-[#fbf9f3] px-5 py-2.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/28 hover:bg-[#f4f0e5] hover:text-[#171916] disabled:opacity-55",
+  className = "inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-5 py-2.5 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/30 hover:bg-[#f4f0e5] hover:text-[#171916] disabled:opacity-55",
 }: {
   next?: string;
   className?: string;
@@ -58,7 +58,7 @@ export function GoogleLoginButton({
 }
 
 export function LogoutButton({
-  className = "inline-flex items-center justify-center gap-2 rounded-full border border-[#171916]/12 bg-[#fbf9f3] px-3.5 py-2 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]",
+  className = "inline-flex items-center justify-center gap-2 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-3.5 py-2 text-xs font-medium text-[#484e45] transition hover:border-[#171916]/25 hover:text-[#171916]",
 }: {
   className?: string;
 }) {

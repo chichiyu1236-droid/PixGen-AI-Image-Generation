@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export function UpgradePrompt() {
   return (
-    <div className="mb-4 rounded-2xl border border-[#b48a52]/30 bg-[#f6efe2]/92 p-5 shadow-[0_12px_32px_rgba(23,25,22,0.04)]">
+    <div className="mb-4 rounded-2xl border border-[#b48a52]/30 bg-[#f6efe2]/90 p-5 shadow-[0_12px_32px_rgba(23,25,22,0.04)]">
       <p className="font-display text-xs tracking-[0.2em] text-[#8a6a3f]">CREDIT</p>
       <h2 className="mt-1.5 font-display text-xl font-normal text-[#171916]">积分不足</h2>
       <p className="mt-2 text-sm leading-6 text-[#484e45]">
