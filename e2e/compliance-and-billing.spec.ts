@@ -55,14 +55,32 @@ test.describe("Auth entry and legal compliance pages", () => {
     await expect(page.locator('header a[href="/terms"]')).toBeVisible();
   });
 
-  test("unauthenticated /billing and /upgrade redirect to /login with next parameter", async ({ page }) => {
+  test("unauthenticated /billing redirects to /login with next parameter", async ({ page }) => {
     await page.goto("/billing");
     await page.waitForURL(/\/login\?next=(?:%2F|\/)billing/);
     await expect(page.getByRole("heading", { name: "登录后开始生成" })).toBeVisible();
+  });
 
-    await page.goto("/upgrade");
-    await page.waitForURL(/\/login\?next=(?:%2F|\/)upgrade/);
-    await expect(page.getByRole("heading", { name: "登录后开始生成" })).toBeVisible();
+  test("/upgrade is public and paid plan CTAs open login without starting checkout", async ({ page }) => {
+    const checkoutRequests: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST" && new URL(request.url()).pathname === "/api/checkout") {
+        checkoutRequests.push(request.url());
+      }
+    });
+
+    const response = await page.goto("/upgrade");
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveURL(/\/upgrade$/);
+    await expect(page.getByRole("heading", { name: "会员与积分方案" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "会触发自动续费吗？" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "免费登录体验" })).toHaveAttribute("href", "/login?next=/generate");
+    await page.getByRole("button", { name: "年付省 17%" }).click();
+    await expect(page.getByText("年卡共 12 期，按 30 天逐期发放")).toHaveCount(2);
+
+    await page.getByRole("link", { name: "登录后开通" }).first().click();
+    await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/upgrade");
+    expect(checkoutRequests).toEqual([]);
   });
 
   test("/auth/reset-password shows expired link guidance when opened without a recovery session", async ({ page }) => {

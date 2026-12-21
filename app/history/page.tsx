@@ -4,20 +4,25 @@ import { HistoryGrid } from "@/components/history-grid";
 import { MembershipNotice } from "@/components/membership-notice";
 import { EMPTY_BALANCE, getCreditBalance } from "@/lib/auth/balance";
 import { ensureUserProfile } from "@/lib/auth/ensure-profile";
+import { buildLoginPath, serializeSearchParams } from "@/lib/auth/redirect";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
 
 type Generation = Database["public"]["Tables"]["generations"]["Row"];
 
-export default async function HistoryPage() {
+type HistoryPageProps = {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function HistoryPage({ searchParams }: HistoryPageProps) {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    redirect(buildLoginPath("/history", serializeSearchParams(await searchParams)));
   }
 
   await ensureUserProfile(user).catch(() => undefined);

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BrandMark } from "@/components/app-shell";
 import { PayClient, type PlanSnapshotView } from "@/components/pay-client";
+import { buildLoginPath, serializeSearchParams } from "@/lib/auth/redirect";
 import { getMembershipPlan } from "@/lib/billing/plans";
 import { getSupportEmail } from "@/lib/billing/support";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -79,19 +80,7 @@ export default async function PayPage({ params, searchParams }: PayPageProps) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    const nextParams = new URLSearchParams();
-
-    if (stripeSessionId) {
-      nextParams.set("stripe_session_id", stripeSessionId);
-    }
-
-    if (canceled) {
-      nextParams.set("canceled", "1");
-    }
-
-    const nextQuery = nextParams.toString();
-    const nextPath = nextQuery ? `/pay/${orderId}?${nextQuery}` : `/pay/${orderId}`;
-    redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+    redirect(buildLoginPath(`/pay/${orderId}`, serializeSearchParams(resolvedSearchParams)));
   }
 
   // RLS confines this to the caller's own orders; anyone else's id is a 404.

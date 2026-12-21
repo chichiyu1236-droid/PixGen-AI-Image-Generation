@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation";
 import { LandingPage } from "@/components/landing-page";
+import { getCreditBalance } from "@/lib/auth/balance";
+import { getSafeNextPath } from "@/lib/auth/redirect";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 type HomePageProps = {
@@ -17,7 +20,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const tokenHash =
     typeof resolvedSearchParams.token_hash === "string" ? resolvedSearchParams.token_hash : "";
   const type = typeof resolvedSearchParams.type === "string" ? resolvedSearchParams.type : "";
-  const next = typeof resolvedSearchParams.next === "string" ? resolvedSearchParams.next : "";
+  const next = getSafeNextPath(
+    typeof resolvedSearchParams.next === "string" ? resolvedSearchParams.next : undefined,
+    "",
+  );
 
   if (code !== "") {
     const params = new URLSearchParams({ code });
@@ -43,5 +49,15 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  return <LandingPage isAuthenticated={Boolean(user)} />;
+  let isActiveMember = false;
+  if (user) {
+    try {
+      const balance = await getCreditBalance(createSupabaseAdminClient(), user.id);
+      isActiveMember = balance.membershipActive;
+    } catch {
+      // Keep the public homepage available if membership evaluation fails.
+    }
+  }
+
+  return <LandingPage isAuthenticated={Boolean(user)} isActiveMember={isActiveMember} />;
 }

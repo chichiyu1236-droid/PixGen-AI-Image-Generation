@@ -11,6 +11,7 @@ import {
 import BillingPage from "@/app/billing/page";
 import PrivacyPage from "@/app/privacy/page";
 import TermsPage from "@/app/terms/page";
+import UpgradePage from "@/app/upgrade/page";
 
 const {
   redirectMock,
@@ -185,11 +186,12 @@ describe("AppShell navigation", () => {
 });
 
 describe("BillingPage (/billing)", () => {
-  it("redirects unauthenticated visitors to /login?next=/billing", async () => {
+  it("preserves the billing path and filters when the session is invalid", async () => {
     getUserMock.mockResolvedValueOnce({ data: { user: null } });
 
-    await expect(BillingPage()).rejects.toThrow("NEXT_REDIRECT:/login?next=/billing");
-    expect(redirectMock).toHaveBeenCalledWith("/login?next=/billing");
+    await expect(BillingPage({ searchParams: Promise.resolve({ status: "paid" }) })).rejects.toThrow(
+      "NEXT_REDIRECT:/login?next=%2Fbilling%3Fstatus%3Dpaid",
+    );
   });
 
   it("renders empty states and free-tier dual-pool summary when user has no orders or events", async () => {
@@ -211,7 +213,7 @@ describe("BillingPage (/billing)", () => {
       return createQueryStub({ data: [] });
     });
 
-    const page = await BillingPage();
+    const page = await BillingPage({});
     render(page);
 
     expect(ensureUserProfileMock).toHaveBeenCalledTimes(1);
@@ -366,7 +368,7 @@ describe("BillingPage (/billing)", () => {
       });
     });
 
-    const page = await BillingPage();
+    const page = await BillingPage({});
     render(page);
 
     expect(screen.getAllByText("标准年卡").length).toBeGreaterThanOrEqual(1);
@@ -414,12 +416,52 @@ describe("BillingPage (/billing)", () => {
       return createQueryStub({ data: null, error: { message: "db_timeout" } });
     });
 
-    const page = await BillingPage();
+    const page = await BillingPage({});
     render(page);
 
     expect(screen.getAllByText("会员已过期").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/到期，续费即重新激活/)).toBeDefined();
     expect(screen.getByText("历史订单暂时加载失败，请刷新页面重试。")).toBeDefined();
     expect(screen.getByText("积分变动流水暂时加载失败，请刷新页面重试。")).toBeDefined();
+  });
+});
+
+describe("UpgradePage (/upgrade)", () => {
+  it("renders public pricing and FAQs without reading a guest balance", async () => {
+    getUserMock.mockResolvedValueOnce({ data: { user: null } });
+
+    render(await UpgradePage());
+
+    expect(screen.getByRole("heading", { name: "会员与积分方案" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "免费体验" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "标准月卡" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Pro 月卡" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "会触发自动续费吗？" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "会员期内续费或升级怎么计算？" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "订阅积分与永久积分如何扣减？" })).toBeDefined();
+    expect(screen.getByText(/会员卡为人民币单次付费/)).toBeDefined();
+    expect(screen.getByRole("link", { name: "登录 / 注册" }).getAttribute("href")).toBe("/login?next=/upgrade");
+    expect(screen.queryByRole("link", { name: "账单与明细" })).toBeNull();
+    expect(redirectMock).not.toHaveBeenCalled();
+    expect(ensureUserProfileMock).not.toHaveBeenCalled();
+    expect(getCreditBalanceMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the member renewal reminder and checkout in the signed-in shell", async () => {
+    const user = { id: "user-member", email: "member@example.com" };
+    getUserMock.mockResolvedValueOnce({ data: { user } });
+    getCreditBalanceMock.mockResolvedValueOnce({
+      ...EMPTY_BALANCE,
+      membershipActive: true,
+      paidUntil: new Date(Date.now() + 86_400_000).toISOString(),
+    } satisfies CreditBalance);
+
+    render(await UpgradePage());
+
+    expect(ensureUserProfileMock).toHaveBeenCalledWith(user);
+    expect(getCreditBalanceMock).toHaveBeenCalledWith({ __admin: true }, user.id);
+    expect(screen.getByRole("link", { name: "去续费" }).getAttribute("href")).toBe("/upgrade");
+    expect(screen.getByRole("link", { name: "查看历史账单与积分明细" }).getAttribute("href")).toBe("/billing");
+    expect(screen.getAllByRole("button", { name: "立即开通" })).toHaveLength(2);
   });
 });

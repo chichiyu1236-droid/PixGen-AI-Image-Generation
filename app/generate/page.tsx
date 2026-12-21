@@ -6,6 +6,7 @@ import { GenerationForm } from "@/components/generation-form";
 import { MembershipNotice } from "@/components/membership-notice";
 import { EMPTY_BALANCE, getCreditBalance } from "@/lib/auth/balance";
 import { ensureUserProfile } from "@/lib/auth/ensure-profile";
+import { buildLoginPath, serializeSearchParams } from "@/lib/auth/redirect";
 import { aspectRatios, imageTypes, scenes, styles, whitespaceOptions } from "@/lib/prompts/options";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -52,7 +53,7 @@ export default async function GeneratePage({ searchParams }: GeneratePageProps) 
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    redirect(buildLoginPath("/generate", serializeSearchParams(resolvedSearchParams)));
   }
 
   await ensureUserProfile(user).catch(() => undefined);

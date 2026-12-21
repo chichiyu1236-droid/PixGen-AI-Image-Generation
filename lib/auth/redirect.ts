@@ -44,3 +44,27 @@ export function getSafeNextPath(
 
   return `${parsed.pathname}${parsed.search}${parsed.hash}`;
 }
+
+export function buildLoginPath(pathname: string, search?: string): string {
+  const query = search && !search.startsWith("?") ? `?${search}` : search ?? "";
+  const next = getSafeNextPath(`${pathname}${query}`, "");
+  return next ? `/login?next=${encodeURIComponent(next)}` : "/login";
+}
+
+export function serializeSearchParams(params?: Record<string, string | string[] | undefined>): string {
+  const search = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (typeof value === "string") {
+      search.append(key, value);
+    } else {
+      value?.forEach((item) => search.append(key, item));
+    }
+  }
+
+  return search.toString();
+}
+
+export function hasSupabaseAuthCookie(cookies: ReadonlyArray<{ name: string; value?: string }>): boolean {
+  return cookies.some(({ name, value }) => Boolean(value) && /^sb-.+-auth-token(?:\.\d+)?$/.test(name));
+}

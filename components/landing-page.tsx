@@ -270,7 +270,13 @@ const AGENT_STAGE_ITEMS = [
   { num: "03", title: "批量出不同变体", desc: "同一构图快速试不同光线与风格，每步消耗透明。", jumpFrame: 8 },
 ] as const;
 
-export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
+export function LandingPage({
+  isAuthenticated,
+  isActiveMember = false,
+}: {
+  isAuthenticated: boolean;
+  isActiveMember?: boolean;
+}) {
   const [marqueePaused, setMarqueePaused] = useState(false);
   const [classicRatio, setClassicRatio] = useState<"1:1" | "4:5" | "16:9">("4:5");
   const [classicStyle, setClassicStyle] = useState<(typeof CLASSIC_STYLE_SAMPLES)[number]["id"]>("minimal");
@@ -332,6 +338,12 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
   }, [demoFrameIndex, demoPaused]);
 
   const demoFrame = AGENT_DEMO_FRAMES[demoFrameIndex] ?? AGENT_DEMO_FRAMES[0];
+  const canEnterAgent = isAuthenticated && isActiveMember;
+  const agentCtaLabel = canEnterAgent
+    ? "进入 Agent 工作台"
+    : isAuthenticated
+      ? "开通会员解锁 Agent"
+      : "查看会员方案";
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#f6f3ea] text-[#171916]">
@@ -435,28 +447,18 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
             </p>
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              {isAuthenticated ? (
-                <Link
-                  className="inline-flex items-center gap-2 rounded-full bg-[#171916] px-7 py-2.5 text-sm font-medium text-[#faf7ef] shadow-[0_14px_34px_rgba(23,25,22,0.18)] transition hover:bg-[#2a2e28]"
-                  href="/generate"
-                >
-                  开始生成
-                  <ArrowRight size={16} aria-hidden />
-                </Link>
-              ) : (
-                <Link
-                  className="inline-flex items-center gap-2 rounded-full bg-[#171916] px-7 py-2.5 text-sm font-medium text-[#faf7ef] shadow-[0_14px_34px_rgba(23,25,22,0.18)] transition hover:bg-[#2a2e28]"
-                  href="/login"
-                >
-                  免费开始生成
-                  <ArrowRight size={16} aria-hidden />
-                </Link>
-              )}
+              <Link
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#171916] px-7 py-2.5 text-sm font-medium text-[#faf7ef] shadow-[0_14px_34px_rgba(23,25,22,0.18)] transition hover:bg-[#2a2e28]"
+                href={isAuthenticated ? "/generate" : "/login?next=/generate"}
+              >
+                {isAuthenticated ? "开始生成" : "登录领 5 张免费额度"}
+                <ArrowRight size={16} aria-hidden />
+              </Link>
               <Link
                 className="inline-flex items-center gap-2 rounded-full border border-[#171916]/15 bg-[#fbf9f3]/90 px-6 py-2.5 text-sm font-medium text-[#171916] backdrop-blur-md transition hover:border-[#171916]/30 hover:bg-[#fbf9f3]"
-                href="/history"
+                href={isAuthenticated ? "/history" : "/upgrade"}
               >
-                查看历史
+                {isAuthenticated ? "查看历史" : "查看完整定价"}
               </Link>
             </div>
           </div>
@@ -888,11 +890,30 @@ export function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
               </ol>
             </div>
 
-            <AgentScreenRecording
-              frame={demoFrame}
-              paused={demoPaused}
-              onTogglePause={() => setDemoPaused((p) => !p)}
-            />
+            <div>
+              <AgentScreenRecording
+                frame={demoFrame}
+                paused={demoPaused}
+                onTogglePause={() => setDemoPaused((p) => !p)}
+              />
+              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[#171916]/10 bg-[#fbf9f3]/90 p-3">
+                <Link
+                  href={canEnterAgent ? "/generate?mode=agent" : "/upgrade"}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#171916] px-4 py-2 text-sm font-medium text-[#faf7ef] transition hover:bg-[#2a2e28]"
+                >
+                  {agentCtaLabel}
+                  <ArrowRight size={15} aria-hidden />
+                </Link>
+                {!isAuthenticated ? (
+                  <Link
+                    href="/login?next=/generate"
+                    className="px-2 py-2 text-sm font-medium text-[#484e45] underline-offset-4 transition hover:text-[#171916] hover:underline"
+                  >
+                    登录领 5 张体验经典模式
+                  </Link>
+                ) : null}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1282,7 +1303,7 @@ function PricingCards({ isAuthenticated }: { isAuthenticated: boolean }) {
               开始生成
             </Link>
           ) : (
-            <Link className={freeCtaClass} href="/login">
+            <Link className={freeCtaClass} href="/login?next=/generate">
               免费登录体验
             </Link>
           )}

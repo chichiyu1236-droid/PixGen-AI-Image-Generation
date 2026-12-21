@@ -5,6 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { MembershipNotice } from "@/components/membership-notice";
 import { EMPTY_BALANCE, getCreditBalance } from "@/lib/auth/balance";
 import { ensureUserProfile } from "@/lib/auth/ensure-profile";
+import { buildLoginPath, serializeSearchParams } from "@/lib/auth/redirect";
 import { formatFenAsCny } from "@/lib/billing/money";
 import { getMembershipPlan } from "@/lib/billing/plans";
 import { buildSupportMailto, getSupportContactText, getSupportEmail } from "@/lib/billing/support";
@@ -134,14 +135,18 @@ function formatCreditEventReason(event: CreditEventRow): string {
   return reason;
 }
 
-export default async function BillingPage() {
+type BillingPageProps = {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function BillingPage({ searchParams }: BillingPageProps) {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login?next=/billing");
+    redirect(buildLoginPath("/billing", serializeSearchParams(await searchParams)));
   }
 
   await ensureUserProfile(user).catch(() => undefined);

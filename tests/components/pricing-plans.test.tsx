@@ -53,6 +53,26 @@ afterEach(() => {
 });
 
 describe("PricingPlans", () => {
+  it("links guests to login without creating an order", () => {
+    render(<PricingPlans plans={membershipPlans.map((plan) => ({ ...plan }))} isAuthenticated={false} />);
+
+    expect(screen.getByRole("link", { name: "免费登录体验" }).getAttribute("href")).toBe("/login?next=/generate");
+    expect(screen.queryByRole("link", { name: "查看历史账单与积分明细" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "立即开通" })).toBeNull();
+    expect(screen.getAllByText("会员期 30 天")).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "年付省 17%" }));
+    expect(screen.getAllByText("年卡共 12 期，按 30 天逐期发放")).toHaveLength(2);
+    const paidLinks = screen.getAllByRole("link", { name: "登录后开通" });
+    expect(paidLinks).toHaveLength(2);
+    for (const link of paidLinks) {
+      expect(link.getAttribute("href")).toBe("/login?next=/upgrade");
+      link.addEventListener("click", (event) => event.preventDefault(), { once: true });
+      fireEvent.click(link);
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("submits selected aggregator channel and navigates to /pay/[orderId] when provider is mock", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
@@ -70,6 +90,8 @@ describe("PricingPlans", () => {
 
     expect(screen.getByRole("button", { name: "微信支付" })).toBeDefined();
     expect(screen.getByRole("button", { name: "支付宝" })).toBeDefined();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "当前基础层" }).disabled).toBe(true);
+    expect(screen.getByRole("link", { name: "查看历史账单与积分明细" }).getAttribute("href")).toBe("/billing");
     expect(screen.getByRole("link", { name: "服务条款与退款规则" }).getAttribute("href")).toBe("/terms");
     expect(screen.getByRole("link", { name: "隐私政策" }).getAttribute("href")).toBe("/privacy");
     expect(screen.getByRole("link", { name: "support@pixgen.example" }).getAttribute("href")).toContain(

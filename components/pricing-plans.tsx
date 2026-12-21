@@ -58,10 +58,12 @@ function savingsPercent(monthly: MembershipPlan, yearly: MembershipPlan): number
 
 export function PricingPlans({
   plans,
+  isAuthenticated = true,
   billingProvider = "mock",
   supportEmail,
 }: {
   plans: MembershipPlan[];
+  isAuthenticated?: boolean;
   billingProvider?: string;
   supportEmail?: string;
 }) {
@@ -124,7 +126,7 @@ export function PricingPlans({
 
   return (
     <section className="space-y-8">
-      {isWeChat && !isStripe ? (
+      {isAuthenticated && isWeChat && !isStripe ? (
         <div className="rounded-2xl border border-[#b48a52]/35 bg-[#f6ebd9] px-5 py-4 text-sm leading-6 text-[#5a411e]">
           检测到你正在微信内打开本页。微信内无法拉起微信支付，请点击右上角「···」选择「在浏览器打开」，或直接使用支付宝支付。
         </div>
@@ -160,7 +162,7 @@ export function PricingPlans({
             <CreditCard size={14} className="shrink-0" aria-hidden />
             <span>Stripe 安全收银台 · 支持支付宝 / 微信支付 / 银行卡（人民币单次付款）</span>
           </div>
-        ) : (
+        ) : isAuthenticated ? (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-[#6d7368]">支付方式</span>
             {CHANNELS.map((item) => (
@@ -179,6 +181,8 @@ export function PricingPlans({
               </button>
             ))}
           </div>
+        ) : (
+          <p className="text-xs text-[#6d7368]">支付方式 · 微信支付 / 支付宝</p>
         )}
       </div>
 
@@ -191,13 +195,22 @@ export function PricingPlans({
           <p className="mt-4 font-display text-4xl font-normal tabular-nums text-[#171916]">¥0</p>
           <p className="mt-2 text-xs leading-5 text-[#6d7368]">5 张试用积分 · 经典模式。</p>
 
-          <button
-            type="button"
-            disabled
-            className="mt-6 inline-flex items-center justify-center rounded-full border border-[#171916]/10 bg-[#f4f0e5] px-5 py-3 text-sm font-medium text-[#92978b]"
-          >
-            当前基础层
-          </button>
+          {isAuthenticated ? (
+            <button
+              type="button"
+              disabled
+              className="mt-6 inline-flex items-center justify-center rounded-full border border-[#171916]/10 bg-[#f4f0e5] px-5 py-3 text-sm font-medium text-[#92978b]"
+            >
+              当前基础层
+            </button>
+          ) : (
+            <Link
+              href="/login?next=/generate"
+              className="mt-6 inline-flex items-center justify-center rounded-full border border-[#171916]/15 bg-[#f4f0e5] px-5 py-3 text-sm font-medium text-[#171916] transition hover:border-[#171916]/30 hover:bg-[#fbf9f3]"
+            >
+              免费登录体验
+            </Link>
+          )}
 
           <ul className="mt-7 space-y-2.5 border-t border-[#171916]/8 pt-6 text-sm leading-6 text-[#484e45]">
             <li className="flex items-start gap-2">
@@ -227,6 +240,12 @@ export function PricingPlans({
             (candidate) => candidate.quotaPerTranche === tier.quota && candidate.periodDays === 30,
           );
           const savings = monthlyPlan && billing === "yearly" ? savingsPercent(monthlyPlan, plan) : 0;
+          const buyClassName = [
+            "mt-6 inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium transition disabled:opacity-60",
+            tier.popular
+              ? "bg-[#171916] text-[#faf7ef] shadow-[0_12px_28px_rgba(23,25,22,0.16)] hover:bg-[#2a2e28]"
+              : "bg-[#171916] text-[#faf7ef] hover:bg-[#2a2e28]",
+          ].join(" ");
 
           return (
             <div
@@ -270,20 +289,21 @@ export function PricingPlans({
                   <p className="mt-1.5 text-xs text-[#6d7368]">{tier.blurb}</p>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => void onBuy(plan)}
-                  disabled={loadingPlanId !== null}
-                  className={[
-                    "mt-6 inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium transition disabled:opacity-60",
-                    tier.popular
-                      ? "bg-[#171916] text-[#faf7ef] shadow-[0_12px_28px_rgba(23,25,22,0.16)] hover:bg-[#2a2e28]"
-                      : "bg-[#171916] text-[#faf7ef] hover:bg-[#2a2e28]",
-                  ].join(" ")}
-                >
-                  {loadingPlanId === plan.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-                  {loadingPlanId === plan.id ? "正在创建订单…" : "立即开通"}
-                </button>
+                {isAuthenticated ? (
+                  <button
+                    type="button"
+                    onClick={() => void onBuy(plan)}
+                    disabled={loadingPlanId !== null}
+                    className={buyClassName}
+                  >
+                    {loadingPlanId === plan.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+                    {loadingPlanId === plan.id ? "正在创建订单…" : "立即开通"}
+                  </button>
+                ) : (
+                  <Link href="/login?next=/upgrade" className={buyClassName}>
+                    登录后开通
+                  </Link>
+                )}
 
                 <ul className="mt-7 space-y-2.5 border-t border-[#171916]/8 pt-6 text-sm leading-6 text-[#484e45]">
                   <li className="flex items-start gap-2">
@@ -332,7 +352,7 @@ export function PricingPlans({
         <p className="flex items-start gap-2">
           <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-[#566c58]" aria-hidden />
           <span>
-            点击「立即开通」即表示你已阅读并同意{" "}
+            {isAuthenticated ? "点击「立即开通」" : "开通会员"}即表示你已阅读并同意{" "}
             <Link href="/terms" className="font-medium text-[#384a3a] underline underline-offset-4 hover:text-[#171916]">
               服务条款与退款规则
             </Link>{" "}
@@ -344,9 +364,11 @@ export function PricingPlans({
           </span>
         </p>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-6">
-          <Link href="/billing" className="font-medium text-[#484e45] underline underline-offset-4 hover:text-[#171916]">
-            查看历史账单与积分明细
-          </Link>
+          {isAuthenticated ? (
+            <Link href="/billing" className="font-medium text-[#484e45] underline underline-offset-4 hover:text-[#171916]">
+              查看历史账单与积分明细
+            </Link>
+          ) : null}
           {resolvedSupportEmail ? (
             <span className="inline-flex items-center gap-1.5">
               <Mail size={13} className="text-[#566c58]" aria-hidden />

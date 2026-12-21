@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getSafeNextPath } from "@/lib/auth/redirect";
+import { buildLoginPath, getSafeNextPath, hasSupabaseAuthCookie } from "@/lib/auth/redirect";
 
 describe("getSafeNextPath", () => {
   it("falls back when next is null, undefined, or empty", () => {
@@ -39,5 +39,39 @@ describe("getSafeNextPath", () => {
     expect(getSafeNextPath("/auth/callback")).toBe("/generate");
     expect(getSafeNextPath("/auth/callback?code=abc")).toBe("/generate");
     expect(getSafeNextPath("/auth/callback/extra")).toBe("/generate");
+  });
+});
+
+describe("buildLoginPath", () => {
+  it("encodes a safe path and preserves its query", () => {
+    expect(buildLoginPath("/history")).toBe("/login?next=%2Fhistory");
+    expect(buildLoginPath("/generate", "?mode=agent")).toBe("/login?next=%2Fgenerate%3Fmode%3Dagent");
+    expect(buildLoginPath("/generate", "mode=agent")).toBe("/login?next=%2Fgenerate%3Fmode%3Dagent");
+  });
+
+  it.each(["", "//evil.example", "https://evil.example", "/\\evil.example", "/a/../login", "/auth/callback"])(
+    "omits an unsafe next target %j",
+    (pathname) => {
+      expect(buildLoginPath(pathname, "?mode=agent")).toBe("/login");
+    },
+  );
+});
+
+describe("hasSupabaseAuthCookie", () => {
+  it.each(["sb-project-auth-token", "sb-project-auth-token.0", "sb-project-auth-token.1"])(
+    "recognizes %s",
+    (name) => {
+      expect(hasSupabaseAuthCookie([{ name, value: "session" }])).toBe(true);
+    },
+  );
+
+  it("ignores missing, empty, and unrelated cookies", () => {
+    expect(hasSupabaseAuthCookie([])).toBe(false);
+    expect(hasSupabaseAuthCookie([
+      { name: "sb-project-auth-token" },
+      { name: "sb-project-auth-token.0", value: "" },
+      { name: "sb-project-auth-token-code-verifier", value: "pkce" },
+      { name: "sb-project-auth-token.bad", value: "session" },
+    ])).toBe(false);
   });
 });
