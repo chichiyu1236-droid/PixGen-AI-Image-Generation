@@ -1,6 +1,6 @@
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { AppShell } from "@/components/app-shell";
 import { EMPTY_BALANCE, type CreditBalance } from "@/lib/auth/balance";
 import {
@@ -129,6 +129,13 @@ describe("support helpers", () => {
 });
 
 describe("Legal static pages (/terms and /privacy)", () => {
+  it.each([TermsPage, PrivacyPage])("shows both policy dates and the copyright for %p", (LegalPage) => {
+    render(<LegalPage />);
+
+    expect(screen.getByText("生效日期：2026 年 12 月 21 日 · 最近更新：2026 年 12 月 21 日")).toBeDefined();
+    expect(screen.getByText("© 2026 PixGen")).toBeDefined();
+  });
+
   it("renders key service, CNY single-payment, refund, UGC compliance sections and support email on /terms", () => {
     render(<TermsPage />);
 
@@ -138,6 +145,9 @@ describe("Legal static pages (/terms and /privacy)", () => {
     expect(screen.getByText(/标准年卡/)).toBeDefined();
     expect(screen.getByText(/¥199\.00/)).toBeDefined();
     expect(screen.getByText(/数字商品退款与争议处理政策/)).toBeDefined();
+    expect(screen.getByText(/7 个自然日内，且该笔订单发放的订阅积分完全未被消耗、未使用会员专属功能/)).toBeDefined();
+    expect(screen.getByText(/个人独立运营，暂不支持开具增值税发票/)).toBeDefined();
+    expect(document.querySelector("#contact")?.contains(screen.getByRole("heading", { name: /服务变更、免责与联系方式/ }))).toBe(true);
     expect(screen.getByText(/用户生成内容（UGC）合规责任/)).toBeDefined();
 
     const mailLink = screen.getByRole("link", { name: "support@pixgen.example" });
@@ -162,11 +172,13 @@ describe("Legal static pages (/terms and /privacy)", () => {
     expect(screen.getByRole("link", { name: "阅读服务条款与退款规则" }).getAttribute("href")).toBe("/terms");
   });
 
-  it("degrades gracefully when NEXT_PUBLIC_SUPPORT_EMAIL is unset", () => {
+  it.each([TermsPage, PrivacyPage])("has no hardcoded contact address when support email is unset for %p", (LegalPage) => {
     delete process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
 
-    render(<TermsPage />);
+    render(<LegalPage />);
     expect(screen.queryByRole("link", { name: /@/ })).toBeNull();
+    expect(screen.queryByText(/@gmail\.com/i)).toBeNull();
+    expect(document.querySelector('a[href^="mailto:"]')).toBeNull();
     expect(screen.getByText(/保留注册邮箱与订单编号/)).toBeDefined();
   });
 });
@@ -430,21 +442,57 @@ describe("UpgradePage (/upgrade)", () => {
   it("renders public pricing and FAQs without reading a guest balance", async () => {
     getUserMock.mockResolvedValueOnce({ data: { user: null } });
 
-    render(await UpgradePage());
+    render(await UpgradePage({}));
 
     expect(screen.getByRole("heading", { name: "会员与积分方案" })).toBeDefined();
     expect(screen.getByRole("heading", { name: "免费体验" })).toBeDefined();
     expect(screen.getByRole("heading", { name: "标准月卡" })).toBeDefined();
     expect(screen.getByRole("heading", { name: "Pro 月卡" })).toBeDefined();
-    expect(screen.getByRole("heading", { name: "会触发自动续费吗？" })).toBeDefined();
-    expect(screen.getByRole("heading", { name: "会员期内续费或升级怎么计算？" })).toBeDefined();
-    expect(screen.getByRole("heading", { name: "订阅积分与永久积分如何扣减？" })).toBeDefined();
+    const faqSection = screen.getByRole("region", { name: "常见问题" });
+    expect(faqSection.id).toBe("faq");
+    const faq = within(faqSection);
+    expect(faq.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
+      "会触发自动续费吗？",
+      "会员期内续费或升级怎么计算？",
+      "订阅积分与永久积分如何扣减？",
+      "开通后支持退款吗？",
+      "支持开具发票吗？",
+      "每期未用完的积分会清零吗？",
+    ]);
+    expect(faq.getByText("支付完成后 7 个自然日内，若该笔订单订阅积分完全未消耗且未使用会员专属功能，可申请全额退款；重复扣款或系统故障未到账同样支持全额退款或补发，详情见服务条款。")).toBeDefined();
+    expect(faq.getByText("当前由个人独立运营，暂不支持开具增值税发票。每笔订单均在站内保留完整账单与积分明细，方便核对记录。")).toBeDefined();
     expect(screen.getByText(/会员卡为人民币单次付费/)).toBeDefined();
     expect(screen.getByRole("link", { name: "登录 / 注册" }).getAttribute("href")).toBe("/login?next=/upgrade");
     expect(screen.queryByRole("link", { name: "账单与明细" })).toBeNull();
     expect(redirectMock).not.toHaveBeenCalled();
     expect(ensureUserProfileMock).not.toHaveBeenCalled();
     expect(getCreditBalanceMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { cycle: "yearly", label: "年付省 17%", card: "年卡" },
+    { cycle: "invalid", label: "月付", card: "月卡" },
+    { cycle: ["yearly", "monthly"], label: "月付", card: "月卡" },
+  ])("initializes pricing from cycle=$cycle", async ({ cycle, label, card }) => {
+    getUserMock.mockResolvedValueOnce({ data: { user: null } });
+    render(await UpgradePage({ searchParams: Promise.resolve({ cycle }) }));
+
+    expect(screen.getByRole("button", { name: label }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("heading", { name: `标准${card}` })).toBeDefined();
+    expect(screen.getByRole("heading", { name: `Pro ${card}` })).toBeDefined();
+  });
+
+  it.each([
+    ["support@pixgen.example", "mailto:support@pixgen.example"],
+    ["", "/terms#contact"],
+  ])("renders the guest footer contact for support email %j", async (email, href) => {
+    process.env.NEXT_PUBLIC_SUPPORT_EMAIL = email;
+    getUserMock.mockResolvedValueOnce({ data: { user: null } });
+    render(await UpgradePage({}));
+
+    const footer = within(screen.getByRole("contentinfo"));
+    expect(footer.getByText("© 2026 PixGen")).toBeDefined();
+    expect(footer.getByRole("link", { name: email ? `联系支持（${email}）` : "联系支持" }).getAttribute("href")).toBe(href);
   });
 
   it("shows the member renewal reminder and checkout in the signed-in shell", async () => {
@@ -456,7 +504,7 @@ describe("UpgradePage (/upgrade)", () => {
       paidUntil: new Date(Date.now() + 86_400_000).toISOString(),
     } satisfies CreditBalance);
 
-    render(await UpgradePage());
+    render(await UpgradePage({}));
 
     expect(ensureUserProfileMock).toHaveBeenCalledWith(user);
     expect(getCreditBalanceMock).toHaveBeenCalledWith({ __admin: true }, user.id);

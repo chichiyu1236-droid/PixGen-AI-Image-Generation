@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import GeneratePage from "@/app/generate/page";
 import HistoryPage from "@/app/history/page";
@@ -29,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("landing page conversion links", () => {
@@ -50,6 +51,69 @@ describe("landing page conversion links", () => {
     expect(within(screen.getByRole("contentinfo")).getByRole("link", { name: "会员方案" }).getAttribute("href")).toBe("/upgrade");
     expect(createSupabaseAdminClient).not.toHaveBeenCalled();
     expect(getCreditBalance).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])("previews monthly and yearly pricing for signed-in state %s", async (signedIn) => {
+    if (signedIn) {
+      getUser.mockResolvedValue({ data: { user: { id: "user-id" } } });
+      getCreditBalance.mockResolvedValue({ membershipActive: false });
+    }
+    render(await HomePage({}));
+
+    const pricing = within(document.querySelector<HTMLElement>("#pricing")!);
+    const monthly = pricing.getByRole("button", { name: "月付" });
+    const yearly = pricing.getByRole("button", { name: "年付省 17%" });
+    const paidLinks = pricing.getAllByRole("link", { name: signedIn ? "前往升级页" : "登录后开通" });
+
+    expect(monthly.getAttribute("aria-pressed")).toBe("true");
+    expect(pricing.getByText("¥19.90")).toBeDefined();
+    expect(pricing.getByText("¥49.90")).toBeDefined();
+    expect(pricing.getByText(/每期 100 张生成额度 · 会员期 30 天/)).toBeDefined();
+    expect(pricing.getByText("年付 ¥199.00/年，省 17%")).toBeDefined();
+    for (const link of paidLinks) {
+      expect(link.getAttribute("href")).toBe(signedIn ? "/upgrade" : "/login?next=/upgrade");
+    }
+
+    fireEvent.click(yearly);
+
+    expect(yearly.getAttribute("aria-pressed")).toBe("true");
+    expect(monthly.getAttribute("aria-pressed")).toBe("false");
+    expect(pricing.getByText("¥199.00")).toBeDefined();
+    expect(pricing.getByText("¥499.00")).toBeDefined();
+    expect(pricing.getAllByText("较月付省 17% · 年卡共 12 期，每 30 天发放")).toHaveLength(2);
+    expect(pricing.getByText(/共 12 期 · 每 30 天发放 100 张/)).toBeDefined();
+    expect(pricing.getByText(/共 12 期 · 每 30 天发放 300 张/)).toBeDefined();
+    expect(pricing.getByText("¥0")).toBeDefined();
+    expect(pricing.getByText(/5 张一次性试用积分，不刷新/)).toBeDefined();
+    for (const link of paidLinks) {
+      expect(link.getAttribute("href")).toBe(
+        signedIn ? "/upgrade?cycle=yearly" : "/login?next=%2Fupgrade%3Fcycle%3Dyearly",
+      );
+    }
+
+    fireEvent.click(monthly);
+    expect(monthly.getAttribute("aria-pressed")).toBe("true");
+    expect(pricing.getByText("¥19.90")).toBeDefined();
+    expect(pricing.getByText("¥49.90")).toBeDefined();
+    expect(pricing.queryByText("¥199.00")).toBeNull();
+    expect(pricing.queryByText("¥499.00")).toBeNull();
+  });
+
+  it.each([
+    ["support@pixgen.example", "mailto:support@pixgen.example"],
+    ["", "/terms#contact"],
+  ])("renders pricing trust copy and footer contact for support email %j", async (email, href) => {
+    vi.stubEnv("NEXT_PUBLIC_SUPPORT_EMAIL", email);
+    render(await HomePage({}));
+
+    const pricing = within(document.querySelector<HTMLElement>("#pricing")!);
+    expect(pricing.getByText("单次付费、不自动续费 · 7 个自然日内未消耗可全额退 · 暂不提供增值税发票")).toBeDefined();
+    expect(pricing.getByRole("link", { name: "查看完整 FAQ" }).getAttribute("href")).toBe("/upgrade#faq");
+    expect(pricing.getByRole("link", { name: "服务条款与退款规则" }).getAttribute("href")).toBe("/terms");
+
+    const footer = within(screen.getByRole("contentinfo"));
+    expect(footer.getByText("© 2026 PixGen")).toBeDefined();
+    expect(footer.getByRole("link", { name: email ? `联系支持（${email}）` : "联系支持" }).getAttribute("href")).toBe(href);
   });
 
   it.each([

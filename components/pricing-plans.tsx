@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { BillingCycleToggle, type BillingCycle } from "@/components/billing-cycle-toggle";
 import { formatFenAsCny } from "@/lib/billing/money";
 import type { MembershipPlan } from "@/lib/billing/plans";
 import {
@@ -48,6 +49,18 @@ const FAQ_ITEMS = [
     q: "订阅积分与永久积分如何扣减？",
     a: "优先扣减当期订阅池积分，订阅池用完后自动使用永久池积分兜底，永久积分不过期。",
   },
+  {
+    q: "开通后支持退款吗？",
+    a: "支付完成后 7 个自然日内，若该笔订单订阅积分完全未消耗且未使用会员专属功能，可申请全额退款；重复扣款或系统故障未到账同样支持全额退款或补发，详情见服务条款。",
+  },
+  {
+    q: "支持开具发票吗？",
+    a: "当前由个人独立运营，暂不支持开具增值税发票。每笔订单均在站内保留完整账单与积分明细，方便核对记录。",
+  },
+  {
+    q: "每期未用完的积分会清零吗？",
+    a: "订阅池每期额度在当前 30 天周期及会员有效期内可用，期满自动清零、不滚存；年卡共 12 期按 30 天逐期发放，注册赠送等永久积分不过期。",
+  },
 ] as const;
 
 function savingsPercent(monthly: MembershipPlan, yearly: MembershipPlan): number {
@@ -61,18 +74,20 @@ export function PricingPlans({
   isAuthenticated = true,
   billingProvider = "mock",
   supportEmail,
+  initialCycle = "monthly",
 }: {
   plans: MembershipPlan[];
   isAuthenticated?: boolean;
   billingProvider?: string;
   supportEmail?: string;
+  initialCycle?: BillingCycle;
 }) {
   const router = useRouter();
   const isStripe = (billingProvider ?? "mock").trim().toLowerCase() === "stripe";
   const resolvedSupportEmail = (supportEmail ?? getSupportEmail()).trim();
   const supportMailto = buildSupportMailto(resolvedSupportEmail, { subject: "PixGen 会员购买咨询" });
   const [channel, setChannel] = useState<"wechat" | "alipay">("wechat");
-  const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
+  const [billing, setBilling] = useState<BillingCycle>(initialCycle);
   const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [isWeChat, setIsWeChat] = useState(false);
@@ -134,28 +149,7 @@ export function PricingPlans({
 
       {/* Billing Cycle & Payment Channel Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#171916]/10 bg-[#fbf9f3]/88 p-3 shadow-[0_12px_32px_rgba(23,25,22,0.04)]">
-        <div className="inline-flex items-center rounded-full border border-[#171916]/10 bg-[#f4f0e5] p-1">
-          <button
-            type="button"
-            onClick={() => setBilling("monthly")}
-            aria-pressed={billing === "monthly"}
-            className={`rounded-full px-5 py-2 text-xs font-semibold transition sm:text-sm ${
-              billing === "monthly" ? "bg-[#171916] text-[#faf7ef] shadow-sm" : "text-[#484e45] hover:text-[#171916]"
-            }`}
-          >
-            月付
-          </button>
-          <button
-            type="button"
-            onClick={() => setBilling("yearly")}
-            aria-pressed={billing === "yearly"}
-            className={`rounded-full px-5 py-2 text-xs font-semibold transition sm:text-sm ${
-              billing === "yearly" ? "bg-[#171916] text-[#faf7ef] shadow-sm" : "text-[#484e45] hover:text-[#171916]"
-            }`}
-          >
-            年付省 17%
-          </button>
-        </div>
+        <BillingCycleToggle value={billing} onChange={setBilling} />
 
         {isStripe ? (
           <div className="flex flex-wrap items-center gap-2 rounded-full border border-[#566c58]/20 bg-[#e7eee5]/70 px-4 py-2 text-xs text-[#384a3a]">
@@ -190,10 +184,10 @@ export function PricingPlans({
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Free Tier */}
         <div className="flex flex-col rounded-[1.85rem] border border-[#171916]/10 bg-[#fbf9f3]/92 p-7 shadow-[0_18px_48px_rgba(23,25,22,0.045)]">
-          <p className="font-display text-xs tracking-[0.22em] text-[#6d7368]">FREE</p>
+          <p className="flex min-h-6 items-center font-display text-xs tracking-[0.22em] text-[#6d7368]">FREE</p>
           <h2 className="mt-2 font-display text-2xl font-normal text-[#171916]">免费体验</h2>
           <p className="mt-4 font-display text-4xl font-normal tabular-nums text-[#171916]">¥0</p>
-          <p className="mt-2 text-xs leading-5 text-[#6d7368]">5 张试用积分 · 经典模式。</p>
+          <p className="mt-1.5 text-xs leading-5 text-[#6d7368]">5 张试用积分 · 经典模式。</p>
 
           {isAuthenticated ? (
             <button
@@ -265,10 +259,10 @@ export function PricingPlans({
               ) : null}
 
               <div className="relative z-10 flex flex-1 flex-col">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex min-h-6 items-center justify-between gap-2">
                   <p className="font-display text-xs tracking-[0.22em] text-[#6d7368]">{tier.label.toUpperCase()}</p>
                   {tier.popular ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#384a3a] px-3 py-1 text-[11px] font-medium text-[#faf7ef]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#384a3a] px-3 py-1 text-[11px] leading-4 font-medium text-[#faf7ef]">
                       <Sparkles size={11} aria-hidden /> 推荐方案
                     </span>
                   ) : null}
@@ -284,9 +278,9 @@ export function PricingPlans({
                 </p>
 
                 {savings > 0 ? (
-                  <p className="mt-1.5 text-xs font-semibold text-[#384a3a]">较月付省 {savings}%</p>
+                  <p className="mt-1.5 text-xs leading-5 font-semibold text-[#384a3a]">较月付省 {savings}%</p>
                 ) : (
-                  <p className="mt-1.5 text-xs text-[#6d7368]">{tier.blurb}</p>
+                  <p className="mt-1.5 text-xs leading-5 text-[#6d7368]">{tier.blurb}</p>
                 )}
 
                 {isAuthenticated ? (
@@ -338,14 +332,14 @@ export function PricingPlans({
       ) : null}
 
       {/* Concise Editorial FAQ Strip */}
-      <div className="grid gap-4 rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/82 p-6 md:grid-cols-3">
+      <section id="faq" aria-label="常见问题" className="grid gap-6 rounded-[1.75rem] border border-[#171916]/10 bg-[#fbf9f3]/82 p-6 md:grid-cols-3">
         {FAQ_ITEMS.map((item) => (
           <div key={item.q} className="space-y-1.5">
             <h3 className="text-sm font-semibold text-[#171916]">{item.q}</h3>
             <p className="text-xs leading-6 text-[#6d7368]">{item.a}</p>
           </div>
         ))}
-      </div>
+      </section>
 
       {/* Pre-Purchase Compliance Notice & Support */}
       <div className="space-y-2 rounded-2xl border border-[#171916]/10 bg-[#f4f0e5]/75 px-5 py-4 text-xs leading-6 text-[#6d7368]">
@@ -363,25 +357,27 @@ export function PricingPlans({
             。会员卡为人民币单次付费，到期前 3 天站内提醒，不会自动扣款；每期额度按期有效、不滚存。
           </span>
         </p>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-6">
-          {isAuthenticated ? (
-            <Link href="/billing" className="font-medium text-[#484e45] underline underline-offset-4 hover:text-[#171916]">
-              查看历史账单与积分明细
-            </Link>
-          ) : null}
-          {resolvedSupportEmail ? (
-            <span className="inline-flex items-center gap-1.5">
-              <Mail size={13} className="text-[#566c58]" aria-hidden />
-              客服邮箱：
-              <a
-                href={supportMailto}
-                className="font-medium text-[#384a3a] underline underline-offset-4 hover:text-[#171916]"
-              >
-                {resolvedSupportEmail}
-              </a>
-            </span>
-          ) : null}
-        </p>
+        {isAuthenticated || Boolean(resolvedSupportEmail) ? (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-6">
+            {isAuthenticated ? (
+              <Link href="/billing" className="font-medium text-[#484e45] underline underline-offset-4 hover:text-[#171916]">
+                查看历史账单与积分明细
+              </Link>
+            ) : null}
+            {resolvedSupportEmail ? (
+              <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5">
+                <Mail size={13} className="shrink-0 text-[#566c58]" aria-hidden />
+                客服邮箱：
+                <a
+                  href={supportMailto}
+                  className="min-w-0 [overflow-wrap:anywhere] font-medium text-[#384a3a] underline underline-offset-4 hover:text-[#171916]"
+                >
+                  {resolvedSupportEmail}
+                </a>
+              </span>
+            ) : null}
+          </p>
+        ) : null}
       </div>
     </section>
   );

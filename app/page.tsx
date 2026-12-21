@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { LandingPage } from "@/components/landing-page";
 import { getCreditBalance } from "@/lib/auth/balance";
 import { getSafeNextPath } from "@/lib/auth/redirect";
+import { getSupportEmail } from "@/lib/billing/support";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -59,5 +60,5 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     }
   }
 
-  return <LandingPage isAuthenticated={Boolean(user)} isActiveMember={isActiveMember} />;
+  return <LandingPage isAuthenticated={Boolean(user)} isActiveMember={isActiveMember} supportEmail={getSupportEmail()} />;
 }

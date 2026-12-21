@@ -50,9 +50,19 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("PricingPlans", () => {
+  it("omits the secondary compliance paragraph for guests when support email is unset", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPPORT_EMAIL", "");
+    render(<PricingPlans plans={[...membershipPlans]} isAuthenticated={false} />);
+
+    const notice = screen.getByRole("link", { name: "服务条款与退款规则" }).closest("p");
+    expect(notice).not.toBeNull();
+    expect(notice?.nextElementSibling).toBeNull();
+  });
+
   it("links guests to login without creating an order", () => {
     render(<PricingPlans plans={membershipPlans.map((plan) => ({ ...plan }))} isAuthenticated={false} />);
 

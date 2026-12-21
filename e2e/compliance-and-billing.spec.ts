@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { getSupportEmail } from "../lib/billing/support";
 
 test.describe("Auth entry and legal compliance pages", () => {
   test("guest clicks login from landing page and uses dual-mode OTP / password login UI", async ({ page }) => {
@@ -42,8 +43,12 @@ test.describe("Auth entry and legal compliance pages", () => {
   test("/terms and /privacy are publicly accessible without login and cross-linked", async ({ page }) => {
     const termsRes = await page.goto("/terms");
     expect(termsRes?.status()).toBe(200);
+    const legalDates = "生效日期：2026 年 12 月 21 日 · 最近更新：2026 年 12 月 21 日";
     await expect(page.getByRole("heading", { name: "服务条款与退款规则" })).toBeVisible();
+    await expect(page.getByText(legalDates)).toBeVisible();
+    await expect(page.locator("footer").getByText("© 2026 PixGen")).toBeVisible();
     await expect(page.getByText("不会开通任何形式的自动续费或周期免密代扣")).toBeVisible();
+    await expect(page.getByText(/个人独立运营，暂不支持开具增值税发票/)).toBeVisible();
     await expect(page.getByText("标准月卡")).toBeVisible();
     await expect(page.getByText("¥19.90")).toBeVisible();
     await expect(page.getByRole("heading", { name: /数字商品退款与争议处理政策/ })).toBeVisible();
@@ -51,6 +56,8 @@ test.describe("Auth entry and legal compliance pages", () => {
     await page.locator('header a[href="/privacy"]').click();
     await page.waitForURL(/\/privacy$/);
     await expect(page.getByRole("heading", { name: "隐私政策" })).toBeVisible();
+    await expect(page.getByText(legalDates)).toBeVisible();
+    await expect(page.locator("footer").getByText("© 2026 PixGen")).toBeVisible();
     await expect(page.getByText("不留存银行卡号与支付密码")).toBeVisible();
     await expect(page.locator('header a[href="/terms"]')).toBeVisible();
   });
@@ -81,6 +88,24 @@ test.describe("Auth entry and legal compliance pages", () => {
     await page.getByRole("link", { name: "登录后开通" }).first().click();
     await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/upgrade");
     expect(checkoutRequests).toEqual([]);
+  });
+
+  test("/upgrade opens on yearly plans from the URL and exposes a guest contact entry", async ({ page }) => {
+    await page.goto("/upgrade?cycle=yearly");
+    await expect(page.getByRole("button", { name: "年付省 17%" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("heading", { name: "标准年卡" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pro 年卡" })).toBeVisible();
+
+    const footer = page.getByRole("contentinfo");
+    const supportEmail = getSupportEmail();
+    const contact = footer.getByRole("link", { name: /联系支持/ });
+    await expect(footer.getByText("© 2026 PixGen")).toBeVisible();
+    await expect(contact).toHaveAttribute("href", supportEmail ? `mailto:${supportEmail}` : "/terms#contact");
+    if (!supportEmail) {
+      await contact.click();
+      await expect(page).toHaveURL(/\/terms#contact$/);
+      await expect(page.locator("#contact").getByRole("heading")).toBeInViewport();
+    }
   });
 
   test("/auth/reset-password shows expired link guidance when opened without a recovery session", async ({ page }) => {

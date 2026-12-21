@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AppShell, BrandMark } from "@/components/app-shell";
 import { MembershipNotice } from "@/components/membership-notice";
 import { PricingPlans } from "@/components/pricing-plans";
+import { PublicFooter } from "@/components/public-footer";
 import { EMPTY_BALANCE, getCreditBalance, type CreditBalance } from "@/lib/auth/balance";
 import { ensureUserProfile } from "@/lib/auth/ensure-profile";
 import { membershipPlans } from "@/lib/billing/plans";
@@ -9,7 +10,12 @@ import { getSupportEmail } from "@/lib/billing/support";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export default async function UpgradePage() {
+type UpgradePageProps = {
+  searchParams?: Promise<{ cycle?: string | string[] }>;
+};
+
+export default async function UpgradePage({ searchParams }: UpgradePageProps) {
+  const initialCycle = (await searchParams)?.cycle === "yearly" ? "yearly" : "monthly";
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -31,10 +37,12 @@ export default async function UpgradePage() {
         </header>
 
         <PricingPlans
+          key={initialCycle}
           plans={membershipPlans.map((plan) => ({ ...plan }))}
           isAuthenticated={Boolean(user)}
           billingProvider={billingProvider}
           supportEmail={supportEmail}
+          initialCycle={initialCycle}
         />
       </main>
     );
@@ -63,15 +71,7 @@ export default async function UpgradePage() {
           </nav>
         </header>
         {renderPricing()}
-        <footer className="border-t border-[#171916]/10 bg-[#f2eee2] px-6 py-9 text-xs text-[#6d7368] lg:px-10">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
-            <span className="font-display text-base tracking-[0.08em] text-[#171916]">PixGen</span>
-            <div className="flex flex-wrap items-center gap-5">
-              <Link className="transition hover:text-[#171916]" href="/terms">服务条款</Link>
-              <Link className="transition hover:text-[#171916]" href="/privacy">隐私政策</Link>
-            </div>
-          </div>
-        </footer>
+        <PublicFooter supportEmail={supportEmail} />
       </div>
     );
   }

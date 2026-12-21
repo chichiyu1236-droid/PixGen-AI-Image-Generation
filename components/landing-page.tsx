@@ -14,8 +14,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/app-shell";
+import { BillingCycleToggle, type BillingCycle } from "@/components/billing-cycle-toggle";
+import { PublicFooter } from "@/components/public-footer";
 import { formatFenAsCny } from "@/lib/billing/money";
-import { membershipPlans, YEARLY_DISCOUNT_PERCENT } from "@/lib/billing/plans";
+import { getMembershipPlan, YEARLY_DISCOUNT_PERCENT } from "@/lib/billing/plans";
+import { getSupportEmail } from "@/lib/billing/support";
 
 type ShowcaseCard = {
   src: string;
@@ -92,8 +95,8 @@ const dataPoints = [
 ] as const;
 
 const pricingTiers = [
-  { quota: 100, label: "标准", title: "标准会员", popular: false },
-  { quota: 300, label: "Pro", title: "Pro 会员", popular: true },
+  { id: "std", label: "标准", title: "标准会员", popular: false },
+  { id: "pro", label: "Pro", title: "Pro 会员", popular: true },
 ] as const;
 
 /** Autonomous screen-recording sequence for #agent preview */
@@ -273,9 +276,11 @@ const AGENT_STAGE_ITEMS = [
 export function LandingPage({
   isAuthenticated,
   isActiveMember = false,
+  supportEmail = getSupportEmail(),
 }: {
   isAuthenticated: boolean;
   isActiveMember?: boolean;
+  supportEmail?: string;
 }) {
   const [marqueePaused, setMarqueePaused] = useState(false);
   const [classicRatio, setClassicRatio] = useState<"1:1" | "4:5" | "16:9">("4:5");
@@ -284,6 +289,7 @@ export function LandingPage({
   const [activeRefId, setActiveRefId] = useState<(typeof REFERENCE_SAMPLES)[number]["id"]>("window");
   const [demoFrameIndex, setDemoFrameIndex] = useState(2);
   const [demoPaused, setDemoPaused] = useState(false);
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
 
   const activeClassicSample =
     CLASSIC_STYLE_SAMPLES.find((item) => item.id === classicStyle) ?? CLASSIC_STYLE_SAMPLES[0];
@@ -1007,16 +1013,26 @@ export function LandingPage({
                   注册送 5 张试用；开通会员按月给额度，并解锁 Agent 对话。
                 </p>
               </div>
-              <Link
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#171916] underline-offset-4 transition hover:text-[#384a3a] hover:underline"
-                href="/upgrade"
-              >
-                查看完整定价
-                <ArrowRight size={15} aria-hidden />
-              </Link>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                <BillingCycleToggle value={billingCycle} onChange={setBillingCycle} />
+                <Link
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#171916] underline-offset-4 transition hover:text-[#384a3a] hover:underline"
+                  href={billingCycle === "yearly" ? "/upgrade?cycle=yearly" : "/upgrade"}
+                >
+                  查看完整定价
+                  <ArrowRight size={15} aria-hidden />
+                </Link>
+              </div>
             </div>
 
-            <PricingCards isAuthenticated={isAuthenticated} />
+            <PricingCards isAuthenticated={isAuthenticated} billingCycle={billingCycle} />
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-2xl border border-[#171916]/10 bg-[#f4f0e5]/75 px-4 py-3 text-xs leading-6 text-[#484e45] sm:px-5">
+              <p>单次付费、不自动续费 · 7 个自然日内未消耗可全额退 · 暂不提供增值税发票</p>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 font-medium text-[#384a3a]">
+                <Link className="underline underline-offset-4 hover:text-[#171916]" href="/upgrade#faq">查看完整 FAQ</Link>
+                <Link className="underline underline-offset-4 hover:text-[#171916]" href="/terms">服务条款与退款规则</Link>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1070,31 +1086,12 @@ export function LandingPage({
         </section>
       </main>
 
-      <footer className="border-t border-[#171916]/10 bg-[#f2eee2] px-6 py-9 text-xs text-[#6d7368] lg:px-10">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
-          <span className="font-display text-base tracking-[0.08em] text-[#171916]">PixGen</span>
-          <div className="flex flex-wrap items-center gap-5">
-            <Link className="transition hover:text-[#171916]" href="/generate">
-              创作工作台
-            </Link>
-            <Link className="transition hover:text-[#171916]" href="/history">
-              作品图库
-            </Link>
-            <Link className="transition hover:text-[#171916]" href="/upgrade">
-              会员方案
-            </Link>
-            <Link className="transition hover:text-[#171916]" href="/terms">
-              服务条款
-            </Link>
-            <Link className="transition hover:text-[#171916]" href="/privacy">
-              隐私政策
-            </Link>
-            <Link className="transition hover:text-[#171916]" href="/login">
-              登录
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter supportEmail={supportEmail}>
+        <Link className="transition hover:text-[#171916]" href="/generate">创作工作台</Link>
+        <Link className="transition hover:text-[#171916]" href="/history">作品图库</Link>
+        <Link className="transition hover:text-[#171916]" href="/upgrade">会员方案</Link>
+        <Link className="transition hover:text-[#171916]" href="/login">登录</Link>
+      </PublicFooter>
     </div>
   );
 }
@@ -1277,11 +1274,10 @@ function AgentScreenRecording({
   );
 }
 
-function planForTier(quota: number, periodDays: number) {
-  return membershipPlans.find((plan) => plan.quotaPerTranche === quota && plan.periodDays === periodDays);
-}
-
-function PricingCards({ isAuthenticated }: { isAuthenticated: boolean }) {
+function PricingCards({ isAuthenticated, billingCycle }: { isAuthenticated: boolean; billingCycle: BillingCycle }) {
+  const isYearly = billingCycle === "yearly";
+  const upgradeHref = isYearly ? "/upgrade?cycle=yearly" : "/upgrade";
+  const paidHref = isAuthenticated ? upgradeHref : `/login?next=${isYearly ? encodeURIComponent(upgradeHref) : upgradeHref}`;
   const freeCtaClass =
     "inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#171916]/15 bg-[#fbf9f3] px-5 py-3 text-sm font-medium text-[#171916] transition hover:border-[#171916]/35 hover:bg-[#f4f0e5]";
   const paidCtaClass =
@@ -1296,7 +1292,7 @@ function PricingCards({ isAuthenticated }: { isAuthenticated: boolean }) {
         <p className="font-display text-xs tracking-[0.22em] text-[#6d7368]">FREE</p>
         <h3 className="mt-2 font-display text-2xl font-normal text-[#171916]">免费体验</h3>
         <p className="mt-4 font-display text-4xl font-normal tabular-nums text-[#171916]">¥0</p>
-        <p className="mt-2 text-sm text-[#6d7368]">5 张试用积分 · 经典模式</p>
+        <p className="mt-2 text-sm leading-5 text-[#6d7368] lg:min-h-10">5 张试用积分 · 经典模式</p>
         <div className="mt-7">
           {isAuthenticated ? (
             <Link className={freeCtaClass} href="/generate">
@@ -1317,18 +1313,19 @@ function PricingCards({ isAuthenticated }: { isAuthenticated: boolean }) {
 
       {/* Paid Tiers — Standard warm parchment + Pro inverted deep pine charcoal focus */}
       {pricingTiers.map((tier) => {
-        const monthly = planForTier(tier.quota, 30);
-        const yearly = planForTier(tier.quota, 365);
+        const monthly = getMembershipPlan(`${tier.id}-month`);
+        const yearly = getMembershipPlan(`${tier.id}-year`);
 
         if (!monthly || !yearly) {
           return null;
         }
 
+        const plan = isYearly ? yearly : monthly;
         const isDarkFocus = tier.popular;
 
         return (
           <div
-            key={tier.quota}
+            key={tier.id}
             className={[
               "relative flex flex-col rounded-[1.75rem] border p-7 transition",
               isDarkFocus
@@ -1346,33 +1343,32 @@ function PricingCards({ isAuthenticated }: { isAuthenticated: boolean }) {
             </p>
             <h3 className="mt-2 font-display text-2xl font-normal">{tier.title}</h3>
             <p className="mt-4 font-display text-4xl font-normal tabular-nums">
-              {formatFenAsCny(monthly.amountFen)}
+              {formatFenAsCny(plan.amountFen)}
               <span className={`ml-1 font-sans text-sm font-normal ${isDarkFocus ? "text-[#b6c3b5]" : "text-[#6d7368]"}`}>
-                /月
+                {isYearly ? "/年" : "/月"}
               </span>
             </p>
-            <p className={`mt-2 text-sm tabular-nums ${isDarkFocus ? "text-[#d5b98b]" : "text-[#566c58]"}`}>
-              年付 {formatFenAsCny(yearly.amountFen)}/年，省 {YEARLY_DISCOUNT_PERCENT}%
+            <p className={`mt-2 text-sm leading-5 tabular-nums lg:min-h-10 ${isDarkFocus ? "text-[#d5b98b]" : "text-[#566c58]"}`}>
+              {isYearly
+                ? `较月付省 ${YEARLY_DISCOUNT_PERCENT}% · 年卡共 ${plan.tranches} 期，每 ${monthly.periodDays} 天发放`
+                : `年付 ${formatFenAsCny(yearly.amountFen)}/年，省 ${YEARLY_DISCOUNT_PERCENT}%`}
             </p>
             <div className="mt-7">
-              {isAuthenticated ? (
-                <Link className={isDarkFocus ? invertedCtaClass : paidCtaClass} href="/upgrade">
-                  前往升级页
-                  <ArrowRight size={15} aria-hidden />
-                </Link>
-              ) : (
-                <Link className={isDarkFocus ? invertedCtaClass : paidCtaClass} href="/login?next=/upgrade">
-                  登录后开通
-                  <ArrowRight size={15} aria-hidden />
-                </Link>
-              )}
+              <Link className={isDarkFocus ? invertedCtaClass : paidCtaClass} href={paidHref}>
+                {isAuthenticated ? "前往升级页" : "登录后开通"}
+                <ArrowRight size={15} aria-hidden />
+              </Link>
             </div>
             <ul
               className={`mt-7 space-y-2.5 border-t pt-6 text-sm leading-6 ${
                 isDarkFocus ? "border-white/15 text-[#dde3dc]" : "border-[#171916]/10 text-[#484e45]"
               }`}
             >
-              <li>✓ 每期 {monthly.quotaPerTranche} 张生成额度</li>
+              <li>
+                ✓ {isYearly
+                  ? `共 ${plan.tranches} 期 · 每 ${monthly.periodDays} 天发放 ${plan.quotaPerTranche} 张`
+                  : `每期 ${plan.quotaPerTranche} 张生成额度 · 会员期 ${plan.periodDays} 天`}
+              </li>
               <li>✓ Agent 对话工作台（会员专属）</li>
               <li>✓ 订阅积分优先，永久积分兜底</li>
             </ul>

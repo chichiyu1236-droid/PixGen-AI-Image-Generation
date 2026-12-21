@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { getSupportEmail } from "../lib/billing/support";
 
 test("home page renders and login entry points to /login", async ({ page }) => {
   await page.goto("/");
@@ -18,9 +19,15 @@ test("home page renders and login entry points to /login", async ({ page }) => {
   // Footer legal compliance links
   await expect(page.locator('footer a[href="/terms"]')).toHaveText("服务条款");
   await expect(page.locator('footer a[href="/privacy"]')).toHaveText("隐私政策");
+  const footer = page.getByRole("contentinfo");
+  const supportEmail = getSupportEmail();
+  await expect(footer.getByText("© 2026 PixGen")).toBeVisible();
+  await expect(footer.getByRole("link", { name: /联系支持/ })).toHaveAttribute(
+    "href", supportEmail ? `mailto:${supportEmail}` : "/terms#contact",
+  );
 });
 
-test("pricing section shows three static plan cards", async ({ page }) => {
+test("pricing previews monthly and annual plans and links to the complete FAQ", async ({ page }) => {
   await page.goto("/");
 
   const pricing = page.locator("#pricing");
@@ -28,17 +35,41 @@ test("pricing section shows three static plan cards", async ({ page }) => {
   await expect(pricing.getByRole("heading", { name: "标准会员" })).toBeVisible();
   await expect(pricing.getByRole("heading", { name: "Pro 会员" })).toBeVisible();
 
-  // Prices come from the shared membership plan definitions.
-  await expect(pricing.getByText("¥19.9", { exact: false })).toBeVisible();
-  await expect(pricing.getByText("¥49.9", { exact: false })).toBeVisible();
+  const monthly = pricing.getByRole("button", { name: "月付" });
+  const yearly = pricing.getByRole("button", { name: "年付省 17%" });
+  await expect(monthly).toHaveAttribute("aria-pressed", "true");
+  await expect(pricing.getByText(/^¥19\.90\s*\/月$/)).toBeVisible();
+  await expect(pricing.getByText(/^¥49\.90\s*\/月$/)).toBeVisible();
   await expect(pricing.getByText(/年付 .*\/年，省 17%/).first()).toBeVisible();
-
-  // Paid plan cards route unauthenticated visitors to /login?next=/upgrade.
   await expect(pricing.locator('a[href="/login?next=/upgrade"]')).toHaveCount(2);
+
+  await yearly.click();
+  await expect(yearly).toHaveAttribute("aria-pressed", "true");
+  await expect(pricing.getByText(/^¥199\.00\s*\/年$/)).toBeVisible();
+  await expect(pricing.getByText(/^¥499\.00\s*\/年$/)).toBeVisible();
+  await expect(pricing.getByText("¥0", { exact: true })).toBeVisible();
+  await expect(pricing.locator('a[href="/login?next=%2Fupgrade%3Fcycle%3Dyearly"]')).toHaveCount(2);
+
+  await monthly.click();
+  await expect(monthly).toHaveAttribute("aria-pressed", "true");
+  await expect(pricing.getByText(/^¥19\.90\s*\/月$/)).toBeVisible();
+  await expect(pricing.getByText("¥0", { exact: true })).toBeVisible();
 
   // The landing page is display-only: no inline checkout controls.
   await expect(pricing.getByRole("button", { name: "立即开通" })).toHaveCount(0);
   await expect(pricing.getByText("微信支付")).toHaveCount(0);
+
+  await expect(pricing.getByText("单次付费、不自动续费 · 7 个自然日内未消耗可全额退 · 暂不提供增值税发票")).toBeVisible();
+  await expect(pricing.getByRole("link", { name: "服务条款与退款规则" })).toHaveAttribute("href", "/terms");
+  const faqLink = pricing.getByRole("link", { name: "查看完整 FAQ" });
+  await expect(faqLink).toHaveAttribute("href", "/upgrade#faq");
+  await faqLink.click();
+  await expect(page).toHaveURL(/\/upgrade#faq$/);
+  const faq = page.locator("#faq");
+  await expect(faq.getByRole("heading")).toHaveCount(6);
+  await expect(faq.getByRole("heading", { name: "开通后支持退款吗？" })).toBeInViewport();
+  await expect(faq.getByText(/7 个自然日内.*且未使用会员专属功能/)).toBeVisible();
+  await expect(faq.getByText(/暂不支持开具增值税发票/)).toBeVisible();
 });
 
 test("unauthenticated Agent entry preserves its destination through a 307 redirect", async ({ page, request }) => {

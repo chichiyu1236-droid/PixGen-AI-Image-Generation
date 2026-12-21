@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/app-shell";
 import { formatFenAsCny } from "@/lib/billing/money";
 import { membershipPlans } from "@/lib/billing/plans";
 import { buildSupportMailto, getSupportContactText, getSupportEmail } from "@/lib/billing/support";
+import { LEGAL_EFFECTIVE_DATE, LEGAL_UPDATED_DATE, SITE_COPYRIGHT } from "@/lib/legal/meta";
 
 export const metadata: Metadata = {
   title: "服务条款与退款规则 · PixGen",
@@ -46,6 +47,9 @@ export default function TermsPage() {
               TERMS OF SERVICE
             </p>
             <h1 className="mt-2 font-display text-3xl font-normal text-[#171916] sm:text-4xl">服务条款与退款规则</h1>
+            <p className="mt-2 text-xs leading-6 text-[#6d7368]">
+              生效日期：{LEGAL_EFFECTIVE_DATE} · 最近更新：{LEGAL_UPDATED_DATE}
+            </p>
             <p className="mt-3 text-sm leading-6 text-[#484e45]">
               欢迎使用 PixGen。使用本网站及购买会员或数字积分服务前，请仔细阅读以下条款。完成注册、登录或下单支付即表示你理解并同意本条款全部内容。
             </p>
@@ -67,6 +71,9 @@ export default function TermsPage() {
             <p className="text-sm leading-7 text-[#484e45]">
               所有会员方案均以人民币（CNY）计价并采用<strong className="font-semibold text-[#171916]">单次手动付款模式</strong>，支持通过 Stripe 托管收银台或平台指定支付通道使用支付宝、微信支付、银行卡完成付款。
               <strong className="font-semibold text-[#171916]">不会开通任何形式的自动续费或周期免密代扣</strong>。
+            </p>
+            <p className="text-sm leading-7 text-[#484e45]">
+              PixGen 当前由个人独立运营，暂不支持开具增值税发票。每笔订单均在站内保留完整账单与积分明细，方便核对记录。
             </p>
             <div className="overflow-x-auto rounded-2xl border border-[#171916]/10 bg-[#f4f0e5]/65 p-4">
               <table className="w-full min-w-[460px] text-left text-xs tabular-nums sm:text-sm">
@@ -139,7 +146,7 @@ export default function TermsPage() {
             </ul>
           </section>
 
-          <section className="space-y-3">
+          <section id="contact" className="space-y-3">
             <h2 className="font-display text-xl font-normal text-[#171916]">5. 服务变更、免责与联系方式</h2>
             <p className="text-sm leading-7 text-[#484e45]">
               AI 图像生成结果具有一定随机性，我们致力于保持服务稳定与可用，但不对生成画面完全符合特定主观预期作绝对保证。如因系统升级、上游模型维护或不可抗力导致短暂中断，我们将尽快恢复。本条款如有更新将在本页公示。
@@ -147,7 +154,7 @@ export default function TermsPage() {
             <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#171916]/10 bg-[#f4f0e5]/85 px-4 py-3 text-sm text-[#484e45]">
               <Mail size={16} className="shrink-0 text-[#566c58]" aria-hidden />
               {supportEmail ? (
-                <span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">
                   客服与争议处理邮箱：{" "}
                   <a
                     href={supportMailto}
@@ -173,10 +180,11 @@ export default function TermsPage() {
               <Link href="/billing" className="underline-offset-4 hover:text-[#171916] hover:underline">
                 账单与积分明细
               </Link>
+              <Link href="/" className="underline-offset-4 hover:text-[#171916] hover:underline">
+                返回 PixGen 首页
+              </Link>
             </div>
-            <Link href="/" className="underline-offset-4 hover:text-[#171916] hover:underline">
-              返回 PixGen 首页
-            </Link>
+            <span>{SITE_COPYRIGHT}</span>
           </footer>
         </article>
       </main>

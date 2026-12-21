@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandMark } from "@/components/app-shell";
 import { buildSupportMailto, getSupportContactText, getSupportEmail } from "@/lib/billing/support";
+import { LEGAL_EFFECTIVE_DATE, LEGAL_UPDATED_DATE, SITE_COPYRIGHT } from "@/lib/legal/meta";
 
 export const metadata: Metadata = {
   title: "隐私政策 · PixGen",
@@ -44,6 +45,9 @@ export default function PrivacyPage() {
               PRIVACY POLICY
             </p>
             <h1 className="mt-2 font-display text-3xl font-normal text-[#171916] sm:text-4xl">隐私政策</h1>
+            <p className="mt-2 text-xs leading-6 text-[#6d7368]">
+              生效日期：{LEGAL_EFFECTIVE_DATE} · 最近更新：{LEGAL_UPDATED_DATE}
+            </p>
             <p className="mt-3 text-sm leading-6 text-[#484e45]">
               PixGen 重视并保护你的个人隐私。本政策说明我们在你访问网站、注册登录、创作图像及购买会员服务时如何收集、使用、存储与保护相关信息。
             </p>
@@ -118,7 +122,7 @@ export default function PrivacyPage() {
             <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#171916]/10 bg-[#f4f0e5]/85 px-4 py-3 text-sm text-[#484e45]">
               <Mail size={16} className="shrink-0 text-[#566c58]" aria-hidden />
               {supportEmail ? (
-                <span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">
                   隐私与客服联系邮箱：{" "}
                   <a
                     href={supportMailto}
@@ -144,10 +148,11 @@ export default function PrivacyPage() {
               <Link href="/billing" className="underline-offset-4 hover:text-[#171916] hover:underline">
                 账单与积分明细
               </Link>
+              <Link href="/" className="underline-offset-4 hover:text-[#171916] hover:underline">
+                返回 PixGen 首页
+              </Link>
             </div>
-            <Link href="/" className="underline-offset-4 hover:text-[#171916] hover:underline">
-              返回 PixGen 首页
-            </Link>
+            <span>{SITE_COPYRIGHT}</span>
           </footer>
         </article>
       </main>
