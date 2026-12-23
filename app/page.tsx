@@ -4,11 +4,13 @@ import { LandingPage } from "@/components/landing-page";
 import { getCreditBalance } from "@/lib/auth/balance";
 import { getSafeNextPath } from "@/lib/auth/redirect";
 import { getSupportEmail } from "@/lib/billing/support";
+import { BASE_OPEN_GRAPH } from "@/lib/seo/site-origin";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
+  openGraph: { ...BASE_OPEN_GRAPH, url: "/" },
 };
 
 type HomePageProps = {

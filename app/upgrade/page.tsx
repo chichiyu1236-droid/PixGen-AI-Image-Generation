@@ -9,6 +9,7 @@ import { ensureUserProfile } from "@/lib/auth/ensure-profile";
 import { buildLoginPath } from "@/lib/auth/redirect";
 import { membershipPlans } from "@/lib/billing/plans";
 import { getSupportEmail } from "@/lib/billing/support";
+import { BASE_OPEN_GRAPH } from "@/lib/seo/site-origin";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
   title: "会员与积分方案 · PixGen",
   description: "查看 PixGen 免费试用、标准会员与 Pro 会员月付/年付方案、双积分池扣减规则与常见问题。",
   alternates: { canonical: "/upgrade" },
+  openGraph: { ...BASE_OPEN_GRAPH, url: "/upgrade" },
 };
 
 type UpgradePageProps = {

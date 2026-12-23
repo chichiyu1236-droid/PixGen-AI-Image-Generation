@@ -6,11 +6,13 @@ import { formatFenAsCny } from "@/lib/billing/money";
 import { membershipPlans } from "@/lib/billing/plans";
 import { buildSupportMailto, getSupportContactText, getSupportEmail } from "@/lib/billing/support";
 import { LEGAL_EFFECTIVE_DATE, LEGAL_UPDATED_DATE, SITE_COPYRIGHT } from "@/lib/legal/meta";
+import { BASE_OPEN_GRAPH } from "@/lib/seo/site-origin";
 
 export const metadata: Metadata = {
   title: "服务条款与退款规则 · PixGen",
   description: "PixGen 在线 AI 图像生成数字服务条款、人民币会员卡计费规则、退款与争议处理政策及合规约定。",
   alternates: { canonical: "/terms" },
+  openGraph: { ...BASE_OPEN_GRAPH, url: "/terms" },
 };
 
 export default function TermsPage() {

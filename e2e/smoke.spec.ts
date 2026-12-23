@@ -23,6 +23,31 @@ test("sitemap.xml lists only public indexable pages", async ({ request }) => {
   expect(paths.sort()).toEqual(["/", "/privacy", "/terms", "/upgrade"]);
 });
 
+for (const [path, title] of [
+  ["/upgrade", "会员与积分方案 · PixGen"],
+  ["/terms", "服务条款与退款规则 · PixGen"],
+  ["/privacy", "隐私政策 · PixGen"],
+]) {
+  test(`${path} publishes its own canonical URL and social metadata`, async ({ page }) => {
+    await page.goto(path);
+    const canonical = page.locator('link[rel="canonical"]');
+    await expect(canonical).toHaveAttribute("href", new RegExp(`^https?://[^/]+${path}$`));
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      "content", (await canonical.getAttribute("href")) ?? "",
+    );
+
+    await expect(page).toHaveTitle(title);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", title);
+    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute("content", title);
+
+    const description = page.locator('meta[name="description"]');
+    await expect(description).toHaveAttribute("content", /\S/);
+    const content = (await description.getAttribute("content")) ?? "";
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", content);
+    await expect(page.locator('meta[name="twitter:description"]')).toHaveAttribute("content", content);
+  });
+}
+
 test("home page renders and login entry points to /login", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle("PixGen");
@@ -108,6 +133,9 @@ test("unauthenticated Agent entry preserves its destination through a 307 redire
   await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/generate?mode=agent");
   await expect(page).toHaveTitle("登录 · PixGen");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
+  await expect(page.locator('meta[property="og:url"]')).toHaveCount(0);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "登录 · PixGen");
+  await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute("content", "登录 · PixGen");
   await expect(page.getByRole("heading", { name: "登录后开始生成" })).toBeVisible();
 });
 

@@ -1,8 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { metadata as layoutMetadata } from "@/app/layout";
 import { metadata as loginMetadata } from "@/app/login/page";
+import { metadata as homeMetadata } from "@/app/page";
+import { metadata as privacyMetadata } from "@/app/privacy/page";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
+import { metadata as termsMetadata } from "@/app/terms/page";
 import { metadata as upgradeMetadata } from "@/app/upgrade/page";
+
+vi.mock("next/font/google", () => ({
+  Noto_Sans_SC: () => ({ variable: "--font-body" }),
+  Noto_Serif_SC: () => ({ variable: "--font-display" }),
+}));
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -28,6 +37,9 @@ describe("robots.txt", () => {
     [undefined, "production.vercel.app", "preview.vercel.app", "https://production.vercel.app"],
     ["not a URL", "production.vercel.app", "preview.vercel.app", "https://production.vercel.app"],
     ["ftp://pixgen.example", "https://bad.example", "preview.vercel.app", "https://preview.vercel.app"],
+    ["https://pix\tgen.example", "production.vercel.app", undefined, "https://production.vercel.app"],
+    ["https://pix\rgen.example", undefined, "preview.vercel.app", "https://preview.vercel.app"],
+    ["https://pix\ngen.example", undefined, undefined, "http://localhost:3000"],
     [undefined, undefined, undefined, "http://localhost:3000"],
     ["https://", "bad host", "bad/host", "http://localhost:3000"],
   ])("resolves the sitemap from %s, %s, and %s", (siteUrl, productionHost, previewHost, origin) => {
@@ -54,6 +66,22 @@ describe("sitemap.xml", () => {
 });
 
 describe("page metadata", () => {
+  const sharedOpenGraph = { type: "website", locale: "zh_CN", siteName: "PixGen" };
+
+  it("keeps the layout Open Graph defaults limited to shared site fields", () => {
+    expect(layoutMetadata.openGraph).toEqual(sharedOpenGraph);
+  });
+
+  it.each([
+    ["/", homeMetadata],
+    ["/upgrade", upgradeMetadata],
+    ["/terms", termsMetadata],
+    ["/privacy", privacyMetadata],
+  ])("uses the canonical path for the %s Open Graph URL", (path, metadata) => {
+    expect(metadata.alternates?.canonical).toBe(path);
+    expect(metadata.openGraph).toEqual({ ...sharedOpenGraph, url: path });
+  });
+
   it("provides the upgrade page title, description, and canonical URL", () => {
     expect(upgradeMetadata).toMatchObject({
       title: "会员与积分方案 · PixGen",

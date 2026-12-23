@@ -1,6 +1,14 @@
+export const BASE_OPEN_GRAPH = {
+  type: "website",
+  locale: "zh_CN",
+  siteName: "PixGen",
+} as const;
+
 function getHttpOrigin(value?: string): string | undefined {
-  const url = value?.trim();
-  if (!url || !/^https?:\/\/[^/\\\s]/i.test(url)) return;
+  if (!value || /[\r\n\t]/.test(value)) return;
+
+  const url = value.trim();
+  if (!/^https?:\/\/[^/\\\s]/i.test(url)) return;
 
   try {
     return new URL(url).origin;
