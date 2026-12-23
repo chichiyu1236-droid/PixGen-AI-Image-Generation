@@ -1,8 +1,31 @@
 import { expect, test } from "@playwright/test";
 import { getSupportEmail } from "../lib/billing/support";
 
+test("robots.txt links to the sitemap and exposes crawler rules", async ({ request }) => {
+  const response = await request.get("/robots.txt");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toMatch(/^text\/plain(?:;|$)/i);
+
+  const robots = await response.text();
+  expect(robots).toContain("User-Agent: *");
+  expect(robots).toContain("Allow: /upgrade");
+  expect(robots).toContain("Disallow: /admin/");
+  expect(robots).toMatch(/^Sitemap: https?:\/\/[^\s]+\/sitemap\.xml$/m);
+});
+
+test("sitemap.xml lists only public indexable pages", async ({ request }) => {
+  const response = await request.get("/sitemap.xml");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toMatch(/^application\/xml(?:;|$)/i);
+
+  const sitemap = await response.text();
+  const paths = Array.from(sitemap.matchAll(/<loc>(https?:\/\/[^<]+)<\/loc>/g), ([, url]) => new URL(url).pathname);
+  expect(paths.sort()).toEqual(["/", "/privacy", "/terms", "/upgrade"]);
+});
+
 test("home page renders and login entry points to /login", async ({ page }) => {
   await page.goto("/");
+  await expect(page).toHaveTitle("PixGen");
   await expect(page.getByRole("heading", { name: /从一句模糊/ })).toBeVisible();
   await expect(page.locator('header nav a[href="/login"]')).toBeVisible();
   await expect(page.getByRole("button", { name: "Google 登录" })).toHaveCount(0);
@@ -83,6 +106,8 @@ test("unauthenticated Agent entry preserves its destination through a 307 redire
 
   await page.goto("/generate?mode=agent");
   await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/generate?mode=agent");
+  await expect(page).toHaveTitle("登录 · PixGen");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
   await expect(page.getByRole("heading", { name: "登录后开始生成" })).toBeVisible();
 });
 

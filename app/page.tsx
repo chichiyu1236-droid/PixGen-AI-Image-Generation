@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LandingPage } from "@/components/landing-page";
 import { getCreditBalance } from "@/lib/auth/balance";
@@ -5,6 +6,10 @@ import { getSafeNextPath } from "@/lib/auth/redirect";
 import { getSupportEmail } from "@/lib/billing/support";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 type HomePageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;

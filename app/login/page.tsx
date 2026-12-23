@@ -1,9 +1,15 @@
 import { ArrowLeft, Check } from "lucide-react";
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { BrandMark } from "@/components/app-shell";
 import { LoginForm } from "@/components/login-form";
 import { getSafeNextPath } from "@/lib/auth/redirect";
+
+export const metadata: Metadata = {
+  title: "登录 · PixGen",
+  robots: { index: false, follow: false },
+};
 
 type LoginPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;

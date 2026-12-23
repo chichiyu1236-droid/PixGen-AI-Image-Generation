@@ -8,6 +8,7 @@ import { LEGAL_EFFECTIVE_DATE, LEGAL_UPDATED_DATE, SITE_COPYRIGHT } from "@/lib/
 export const metadata: Metadata = {
   title: "隐私政策 · PixGen",
   description: "PixGen 隐私政策：账号信息、提示词与参考图存储、支付隐私边界与用户数据删除权利说明。",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {

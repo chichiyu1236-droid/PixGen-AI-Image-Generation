@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Noto_Sans_SC, Noto_Serif_SC } from "next/font/google";
+import { getSiteOrigin } from "@/lib/seo/site-origin";
 import "./globals.css";
 
 const displayFont = Noto_Serif_SC({
@@ -16,9 +17,21 @@ const bodyFont = Noto_Sans_SC({
   display: "swap",
 });
 
+const title = "PixGen";
+const description = "选好方向直接出图，也能和 Agent 边聊边改的 AI 生图工具。";
+
 export const metadata: Metadata = {
-  title: "PixGen",
-  description: "选好方向直接出图，也能和 Agent 边聊边改的 AI 生图工具。",
+  metadataBase: new URL(getSiteOrigin()),
+  title,
+  description,
+  openGraph: {
+    type: "website",
+    locale: "zh_CN",
+    siteName: title,
+    title,
+    description,
+    url: "/",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell, BrandMark } from "@/components/app-shell";
 import { MembershipNotice } from "@/components/membership-notice";
@@ -10,6 +11,12 @@ import { membershipPlans } from "@/lib/billing/plans";
 import { getSupportEmail } from "@/lib/billing/support";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = {
+  title: "会员与积分方案 · PixGen",
+  description: "查看 PixGen 免费试用、标准会员与 Pro 会员月付/年付方案、双积分池扣减规则与常见问题。",
+  alternates: { canonical: "/upgrade" },
+};
 
 type UpgradePageProps = {
   searchParams?: Promise<{ cycle?: string | string[] }>;
